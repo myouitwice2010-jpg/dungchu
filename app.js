@@ -44,6 +44,17 @@
   function dmy(k) { var a = String(k || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : String(k || ''); }
   function dd(k) { var a = String(k || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] : ''; }
   function stripVN(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  /* Tên người: viết hoa chữ cái đầu mỗi chữ, còn lại viết thường (vd. chử THUỲ dung → Chử Thuỳ Dung) */
+  function properName(s) {
+    return String(s == null ? '' : s).replace(/[\u00a0\s]+/g, ' ').trim().toLocaleLowerCase('vi')
+      .replace(/(^|[\s\-'’(.])(\p{L})/gu, function (m, p, ch) { return p + ch.toLocaleUpperCase('vi'); });
+  }
+  var VN_COLL = (window.Intl && Intl.Collator) ? new Intl.Collator('vi', { sensitivity: 'base', numeric: true }) : { compare: function (a, b) { return a < b ? -1 : a > b ? 1 : 0; } };
+  /* So sánh tên kiểu danh sách lớp Việt Nam: theo Tên trước, rồi đến Họ và tên đệm */
+  function cmpVN(a, b) {
+    var A = String(a || '').trim().split(/\s+/), B = String(b || '').trim().split(/\s+/);
+    return VN_COLL.compare(A[A.length - 1] || '', B[B.length - 1] || '') || VN_COLL.compare(A.join(' '), B.join(' '));
+  }
   function safeFile(t) { return stripVN(t).replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, ''); }
   function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
   function loadScript(srcs, globalName) {
@@ -197,7 +208,7 @@
   // Dữ liệu lớp học: giữ đúng cấu trúc của web DungChuDay lớp học cũ để nhập/sao lưu qua lại được
   function emptyRoom() {
     return { settings: { enableFees: true, enablePenalties: false, enableRewards: false }, classes: [], students: [], sessions: [], attendance: {}, payments: {},
-      exams: [], scores: {}, progress: {}, penalties: [] };
+      exams: [], scores: {}, progress: {}, penalties: [], subs: {} };
   }
   function normRoom(r) {
     var e = emptyRoom(); r = r || {};
@@ -413,7 +424,7 @@
       var have = {}; R[k].forEach(function (x) { have[x.id] = 1; });
       (src[k] || []).forEach(function (x) { if (x && x.id && !have[x.id]) { R[k].push(x); if (n[k] != null) n[k]++; } });
     });
-    ['attendance', 'payments', 'scores', 'progress'].forEach(function (k) {
+    ['attendance', 'payments', 'scores', 'progress', 'subs'].forEach(function (k) {
       Object.keys(src[k] || {}).forEach(function (key) { if (R[k][key] == null) R[k][key] = src[k][key]; });
     });
     ['reportCenterName', 'reportCenterSub', 'reportTeacher', 'enableFees', 'enablePenalties', 'enableRewards'].forEach(function (k) { if (src.settings && src.settings[k] != null && R.settings['_set_' + k] == null) R.settings[k] = src.settings[k]; });
@@ -518,7 +529,11 @@
     support: { label: 'Cần kèm riêng', bg: '#FDECEF', text: '#DB2777', border: '#FBCFE8' }
   };
   var PEN_REASONS = ['Thiếu bài tập về nhà', 'Không thuộc từ vựng / công thức', 'Mất trật tự trong giờ học', 'Đi học muộn nhiều lần', 'Quên sách vở / tài liệu'];
-  function stuOf(cid) { return R.students.filter(function (s) { return s.classId === cid; }); }
+  function stuOf(cid) {
+    var l = R.students.filter(function (s) { return s.classId === cid; });
+    if (R.settings.stuSort === 'az') l.sort(function (a, b) { return cmpVN(a.name, b.name); });
+    return l;
+  }
   function sesOf(cid) { return R.sessions.filter(function (s) { return s.classId === cid; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }); }
   function examsOf(cid) { return R.exams.filter(function (e) { return e.classId === cid; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }); }
   function visSes(cid, ym) { var all = sesOf(cid); return !ym || ym === 'all' ? all : all.filter(function (s) { return monthOf(s.date) === ym; }); }
@@ -1977,7 +1992,7 @@
     var t = clsTheme(c), act = '';
     if (isAdmin()) {
       if (tab === 'att') act = '<button class="btn" data-act="addSes" data-id="' + c.id + '">' + ic('plus') + 'Thêm buổi</button>' + (fees() ? '<button class="btn soft" data-act="exportFee" data-id="' + c.id + '">' + ic('sheet') + 'Excel học phí</button>' : '');
-      if (tab === 'exams') act = (examsOf(c.id).length ? '<button class="btn soft" data-act="reportModal" data-id="' + c.id + '" data-content="scores">' + ic('sheet') + 'Xuất Excel bảng điểm</button>' : '') + '<button class="btn pri" data-act="examAdd" data-id="' + c.id + '">' + ic('plus') + 'Thêm cột điểm</button>';
+      if (tab === 'exams') act = (examsOf(c.id).length ? '<button class="btn soft" data-act="reportModal" data-id="' + c.id + '" data-content="scores">' + ic('sheet') + 'Xuất Excel bảng điểm</button>' : '') + '<button class="btn soft" data-act="subImport" data-id="' + c.id + '" title="Nhập file Excel kết quả nộp bài: giờ nộp, thời gian làm, điểm, nhận xét">' + ic('upload') + 'Nhập file nộp bài</button><button class="btn pri" data-act="examAdd" data-id="' + c.id + '">' + ic('plus') + 'Thêm cột điểm</button>';
       if (tab === 'pen') act = '<button class="btn pri" data-act="penAdd" data-id="' + c.id + '">' + ic('plus') + 'Giao chép phạt</button>';
       if (tab === 'students') act = '<button class="btn soft" data-act="importSt" data-id="' + c.id + '">' + ic('upload') + 'Nhập danh sách</button><button class="btn pri" data-act="stAdd" data-id="' + c.id + '">' + ic('userPlus') + 'Thêm học sinh</button>';
       act += '<button class="btn icon" data-act="classEdit" data-id="' + c.id + '" title="Sửa lớp: tên, màu, lịch học, học phí">' + ic('gear') + '</button>';
@@ -2165,18 +2180,22 @@
   function examsTab(c) {
     var sts = stuOf(c.id), ex = examsOf(c.id);
     if (!sts.length) return emptyStudents(c);
-    if (!ex.length) return '<div class="card"><div class="empty">' + ic('award') + 'Chưa có cột điểm nào.' + (isAdmin() ? '<div class="sp"></div><button class="btn pri" data-act="examAdd" data-id="' + c.id + '">' + ic('plus') + 'Thêm cột điểm</button>' : '') + '</div></div>';
+    if (!ex.length) return '<div class="card"><div class="empty">' + ic('award') + 'Chưa có cột điểm nào.' + (isAdmin() ? '<div class="sp"></div><div class="row" style="justify-content:center"><button class="btn soft" data-act="subImport" data-id="' + c.id + '">' + ic('upload') + 'Nhập file nộp bài</button><button class="btn pri" data-act="examAdd" data-id="' + c.id + '">' + ic('plus') + 'Thêm cột điểm</button></div>' : '') + '</div></div>';
     var h = '<div class="card tbl-wrap"><table class="tbl"><thead><tr><th class="sticky">Học sinh</th>' + ex.map(function (e) {
-      return '<th class="c"><div class="exh"><b title="' + esc(e.name) + '">' + esc(e.name) + '</b><span>' + dd(e.date) + ' · hệ số ' + (e.weight || 1) + '</span></div>' + (isAdmin() ? '<button class="x" data-act="examDel" data-id="' + e.id + '" title="Xoá cột">' + ic('close') + '</button>' : '') + '</th>';
+      var ss = examSubStats(e, sts);
+      return '<th class="c"><div class="exh"><b title="' + esc(e.name) + '">' + esc(e.name) + '</b><span>' + dd(e.date) + ' · hệ số ' + (e.weight || 1) + '</span>' +
+        (isAdmin() || e.deadline ? '<button class="exdl' + (e.deadline ? ' on' : '') + '"' + (isAdmin() ? ' data-act="exDeadline" data-id="' + e.id + '"' : ' disabled') + ' title="' + (e.deadline ? 'Hạn nộp ' + fmtTs(e.deadline + ':00', true) : 'Đặt hạn nộp') + '">' + ic('clock') + (e.deadline ? 'Hạn ' + fmtTs(e.deadline + ':00') : 'Hạn nộp') + '</button>' : '') +
+        (ss.any ? '<span class="exss">Nộp ' + ss.n + '/' + sts.length + (ss.late ? ' · <i class="late">' + ss.late + ' muộn</i>' : '') + '</span>' : '') + '</div>' +
+        (isAdmin() ? '<button class="x" data-act="examDel" data-id="' + e.id + '" title="Xoá cột">' + ic('close') + '</button>' : '') + '</th>';
     }).join('') + '<th class="c">Điểm TB</th><th class="c">Xếp loại</th></tr></thead><tbody>';
     sts.forEach(function (st, i) {
       var a = avgScore(st.id, ex), rk = rankOf(a);
       h += '<tr><td class="sticky"><button class="sn sn-link" data-act="stuNote" data-id="' + c.id + '" data-st="' + st.id + '" title="Xem nhận xét riêng">' + (i + 1) + '. ' + esc(st.name) + '</button></td>' + ex.map(function (e) {
         var v = R.scores[st.id + '_' + e.id];
-        return '<td class="c">' + (isAdmin() ? '<input class="score" type="number" step="0.25" min="0" max="10" data-bind="score" data-k="' + st.id + '_' + e.id + '" value="' + (v == null ? '' : v) + '">' : '<b>' + (v == null || v === '' ? '–' : v) + '</b>') + '</td>';
+        return '<td class="c">' + (isAdmin() ? '<input class="score" type="number" step="0.25" min="0" max="10" data-bind="score" data-k="' + st.id + '_' + e.id + '" value="' + (v == null ? '' : v) + '">' : '<b>' + (v == null || v === '' ? '–' : v) + '</b>') + subCell(st, e) + '</td>';
       }).join('') + '<td class="c"><b>' + (a == null ? '–' : a) + '</b></td><td class="c"><span class="chip" style="background:' + rk.bg + ';color:' + rk.text + '">' + rk.label + '</span></td></tr>';
     });
-    return h + '</tbody></table></div><p class="hint">Điểm TB tính theo hệ số từng cột. Giỏi ≥ 8 · Khá ≥ 6.5 · Trung bình ≥ 5.</p>';
+    return h + '</tbody></table></div><div class="row" style="justify-content:space-between;flex-wrap:wrap"><p class="hint" style="margin:0">Điểm TB tính theo hệ số từng cột. Giỏi ≥ 8 · Khá ≥ 6.5 · Trung bình ≥ 5. Dòng nhỏ dưới điểm là giờ nộp bài (<span style="color:#DB2777">⚠ đỏ = nộp muộn</span>), rê chuột để xem thời gian làm và nhận xét.</p>' + sortSeg() + '</div>';
   }
   CACT.examAdd = function (el) {
     openModal('exM', 'Thêm cột điểm', '<label class="lbl mt0">Tên bài kiểm tra</label><input class="inp" id="exName" placeholder="vd. Kiểm tra 15 phút Unit 5" autofocus>' +
@@ -2194,6 +2213,7 @@
     ask('Xoá cột điểm “' + e.name + '”?', 'Toàn bộ điểm của cột này sẽ bị xoá.', 'Xoá', function () {
       R.exams = R.exams.filter(function (x) { return x.id !== id; });
       Object.keys(R.scores).forEach(function (k) { if (k.slice(-id.length - 1) === '_' + id) delete R.scores[k]; });
+      Object.keys(R.subs || {}).forEach(function (k) { if (k.slice(-id.length - 1) === '_' + id) delete R.subs[k]; });
       persist('room'); renderPage();
     }, true);
   };
@@ -2225,7 +2245,7 @@
     var p = R.progress[st.id] || { level: 'steady', note: '' }, lv = LEVELS[p.level] ? p.level : 'steady', ex = examsOf(c.id), a = avgScore(st.id, ex), rk = rankOf(a);
     var abs = 0, exc = 0, late = 0, here = 0; sesOf(c.id).forEach(function (se) { var r = R.attendance[st.id + '_' + se.id]; if (!r || !r.status) return; if (r.status === 'absent') abs++; else if (r.status === 'excused') exc++; else { here++; if (r.status === 'late') late++; } });
     var pen = (R.penalties || []).filter(function (x) { return x.studentId === st.id; }).length;
-    var sc = ex.slice(-6).map(function (e) { var v = R.scores[st.id + '_' + e.id]; return '<span class="sn-sc" title="' + esc(e.name) + '"><i>' + esc(e.name) + '</i><b>' + (v == null || v === '' ? '–' : v) + '</b></span>'; }).join('');
+    var lateN = 0, sc = ex.slice(-6).map(function (e) { var v = R.scores[st.id + '_' + e.id], o = subInfo(st.id, e); if (o.status === 'late') lateN++; return '<span class="sn-sc" title="' + esc(e.name + (o.status ? ' · ' + subLabel(o) + (o.at ? ' · nộp ' + fmtTs(o.at, true) : '') + (o.dur != null ? ' · làm ' + fmtDur(o.dur) : '') + (o.note ? '\n' + o.note : '') : '')) + '"><i>' + esc(e.name) + '</i><b>' + (v == null || v === '' ? '–' : v) + '</b>' + (o.status && o.status !== 'done' && o.status !== 'ontime' ? '<em class="sub-st ' + o.status + '">' + (o.status === 'late' ? 'muộn' : 'chưa nộp') + '</em>' : '') + '</span>'; }).join('');
     return '<div class="sn-stats"><div><span>Điểm TB</span><b>' + (a == null ? '–' : a) + '</b>' + (a == null ? '' : '<em style="background:' + rk.bg + ';color:' + rk.text + '">' + rk.label + '</em>') + '</div>' +
       '<div><span>Đi học</span><b>' + here + '</b><em>buổi</em></div><div><span>Vắng</span><b>' + (abs + exc) + '</b><em>' + exc + ' có phép</em></div><div><span>Đi muộn</span><b>' + late + '</b></div>' + (R.settings.enablePenalties ? '<div><span>Lỗi</span><b>' + pen + '</b></div>' : '') + '</div>' +
       (sc ? '<div class="sn-scs">' + sc + '</div>' : '') +
@@ -2336,7 +2356,8 @@
       '<div class="row" style="margin-top:8px"><label class="hint"><input type="radio" name="rxPack" value="zip" checked> Mỗi HS 1 file (tải .zip)</label><label class="hint"><input type="radio" name="rxPack" value="sheets"> Gộp 1 file, mỗi HS 1 trang</label></div></div>' +
       '<div id="rxScoreBox"' + (ct === 'comments' ? ' hidden' : '') + '><div class="sec-t">Điểm số</div><label class="row" style="gap:6px" id="rxScoresRow"' + (ct === 'scores' ? ' hidden' : '') + '><input type="checkbox" id="rxScores"' + (ex.length ? '' : ' disabled') + (ct === 'scores' ? ' checked' : '') + ' data-bind="rxScores"> Đính kèm điểm' + (ex.length ? '' : ' <span class="hint">(lớp chưa có cột điểm)</span>') + '</label>' +
       '<div id="rxEx"' + (ct === 'scores' ? '' : ' hidden') + '><div class="pick-list">' + ex.map(function (e) { return '<label><input type="checkbox" class="rxE" value="' + e.id + '" checked> ' + esc(e.name) + ' <span class="hint">' + dd(e.date) + '</span></label>'; }).join('') + '</div>' +
-      '<label class="row" style="gap:6px;margin-top:6px"><input type="checkbox" id="rxAvg" checked> Kèm Điểm TB & Xếp loại</label></div></div>' +
+      '<label class="row" style="gap:6px;margin-top:6px"><input type="checkbox" id="rxAvg" checked> Kèm Điểm TB & Xếp loại</label>' +
+      (ex.some(function (e) { return examSubStats(e, stuOf(c.id)).any; }) ? '<label class="row" style="gap:6px;margin-top:6px"><input type="checkbox" id="rxSubs" checked> Kèm tình trạng nộp bài <span class="hint">(giờ nộp, đúng hạn / muộn / chưa nộp, thời gian làm, nhận xét bài)</span></label>' : '') + '</div></div>' +
       '<p class="hint" id="rxName" style="margin-top:14px"></p>';
     openModal('rxModal', 'Xuất file Excel', body, '<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" id="rxGo" data-act="runReport" data-id="' + c.id + '">' + ic('download') + 'Xuất file Excel</button>', true);
     rxNamePreview(c.id);
@@ -2370,7 +2391,7 @@
     var type = $('#rxType').value, title = $('#rxTitle').value.trim() || 'NHẬN XÉT HỌC SINH';
     var content = rxContent(), date = $('#rxDate').value || todayKey(), teacher = $('#rxTeacher').value.trim(), withS = content !== 'comments' && (content === 'scores' || $('#rxScores').checked);
     var chosen = $$('.rxE:checked').map(function (x) { return x.value; }), exams = withS ? examsOf(c.id).filter(function (e) { return chosen.indexOf(e.id) >= 0; }) : [];
-    var incAvg = withS && exams.length && $('#rxAvg').checked, scope = ($('input[name=rxScope]:checked') || {}).value || 'class';
+    var incAvg = withS && exams.length && $('#rxAvg').checked, withSubs = withS && !!($('#rxSubs') && $('#rxSubs').checked) && exams.some(function (e) { return examSubStats(e, stuOf(c.id)).any; }), scope = ($('input[name=rxScope]:checked') || {}).value || 'class';
     var picked = $$('.rxS:checked').map(function (x) { return x.value; }), pack = ($('input[name=rxPack]:checked') || {}).value || 'zip';
     if (scope === 'student' && !picked.length) { toast('Chọn ít nhất 1 học sinh nhé'); return; }
     if (content === 'scores' && !exams.length) { toast('Chọn ít nhất 1 cột điểm nhé'); return; }
@@ -2382,10 +2403,13 @@
       var rows = sts.map(function (st) {
         var p = R.progress[st.id] || { level: 'steady', note: '' }, lk = LEVELS[p.level] ? p.level : 'steady'; lc[lk] = (lc[lk] || 0) + 1;
         var avg = incAvg ? avgScore(st.id, exams) : null; if (avg !== null) { aS += avg; aN++; }
-        return { name: st.name, scores: exams.map(function (e) { var v = R.scores[st.id + '_' + e.id]; return v === undefined || v === null || v === '' ? null : Number(v); }), avg: avg, rank: incAvg ? rankOf(avg) : null, level: LEVELS[lk], note: p.note || '' };
+        var subs = withSubs ? exams.map(function (e) { var o = subInfo(st.id, e); return o.status ? { status: o.status, label: subLabel(o), at: o.at ? fmtTs(o.at, true) : '', dur: o.dur != null ? fmtDur(o.dur) : '', note: o.note } : null; }) : null;
+        var note = p.note || '';
+        if (withSubs && content !== 'scores') { var extra = exams.map(function (e, i) { return subs[i] && subs[i].note ? '• ' + e.name + ': ' + subs[i].note : ''; }).filter(Boolean); if (extra.length) note = (note ? note + '\n' : '') + extra.join('\n'); }
+        return { name: st.name, scores: exams.map(function (e) { var v = R.scores[st.id + '_' + e.id]; return v === undefined || v === null || v === '' ? null : Number(v); }), avg: avg, rank: incAvg ? rankOf(avg) : null, level: LEVELS[lk], note: note, subs: subs };
       });
       var common = Object.assign({ centerName: org.name, centerSub: org.sub || '', logoRatio: lg.ratio }, brandOf(org), { title: title, teacher: teacher, dateISO: date, logoBase64: lg.b64, className: c.name, schedule: schedLong(c) || c.schedule || '',
-        exams: exams.map(function (e) { return { name: e.name, date: e.date, weight: e.weight }; }), includeAvg: !!incAvg, content: content });
+        exams: exams.map(function (e) { return { name: e.name, date: e.date, weight: e.weight, deadline: e.deadline ? fmtTs(e.deadline + ':00', true) : '', hasSubs: withSubs && examSubStats(e, stuOf(c.id)).any }; }), includeAvg: !!incAvg, content: content, withSubs: withSubs });
       var MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', d = date.split('-');
       var lab = reportLabel(type, date, title, content), stFile = function (r) { return fname(r.name + ' - ' + c.name + ' - ' + lab) + '.xlsx'; };
       if (scope === 'student') {
@@ -2446,7 +2470,9 @@
   /* ----- Tab: Học sinh ----- */
   function studentsTab(c) {
     var sts = stuOf(c.id); if (!sts.length) return emptyStudents(c);
-    return '<div class="card bar"><div class="row"><b>Tổng số: <span style="color:rgb(var(--p-700))">' + sts.length + '</span> học sinh</b></div>' +
+    var bad = sts.filter(function (s) { return properName(s.name) !== s.name; }).length;
+    return '<div class="card bar"><div class="row"><b>Tổng số: <span style="color:rgb(var(--p-700))">' + sts.length + '</span> học sinh</b>' + sortSeg() +
+      (isAdmin() && bad ? '<button class="btn sm soft" data-act="fixNames" data-id="' + c.id + '" title="Viết hoa chữ cái đầu mỗi chữ, còn lại viết thường">' + ic('pencil') + 'Chuẩn hoá ' + bad + ' tên</button>' : '') + '</div>' +
       '<div class="search"><span>' + ic('search') + '</span><input class="inp" data-bind="stQ" value="' + esc(U.stQ) + '" placeholder="Tìm tên' + (isAdmin() ? ', SĐT, ghi chú' : '') + '…"></div></div>' +
       '<div class="card tbl-wrap"><table class="tbl"><thead><tr><th style="width:50px">STT</th><th>Họ và tên</th>' + (isAdmin() ? '<th>SĐT phụ huynh / HS</th><th>Ghi chú</th><th class="r">Thao tác</th>' : '') + '</tr></thead><tbody id="stBody">' + stRows(c) + '</tbody></table></div>' +
       (isAdmin() ? '<p class="hint">Danh sách này dùng chung cho điểm danh, bảng điểm, nhận xét, gọi tên và chia nhóm.</p>' : '');
@@ -2469,7 +2495,7 @@
   CACT.stAdd = function (el) { stForm(null, el.dataset.id); };
   CACT.stEdit = function (el) { var s = R.students.find(function (x) { return x.id === el.dataset.id; }); stForm(s, s.classId); };
   CACT.stSave = function (el) {
-    var n = $('#stName').value.trim(); if (!n) { $('#stName').focus(); return; }
+    var n = properName($('#stName').value); if (!n) { $('#stName').focus(); return; }
     var s = el.dataset.id ? R.students.find(function (x) { return x.id === el.dataset.id; }) : null;
     if (!s) { s = { id: 'st_' + uid(), classId: el.dataset.c }; R.students.push(s); }
     s.name = n; s.phone = $('#stPhone').value.trim(); s.note = $('#stNote').value.trim();
@@ -2479,7 +2505,7 @@
     var id = el.dataset.id, s = R.students.find(function (x) { return x.id === id; });
     ask('Xoá học sinh ' + s.name + '?', 'Điểm danh, điểm số và nhận xét của bạn này cũng bị xoá.', 'Xoá', function () {
       R.students = R.students.filter(function (x) { return x.id !== id; });
-      ['attendance', 'scores'].forEach(function (k) { Object.keys(R[k]).forEach(function (key) { if (key.indexOf(id + '_') === 0) delete R[k][key]; }); });
+      ['attendance', 'scores', 'subs'].forEach(function (k) { Object.keys(R[k] || {}).forEach(function (key) { if (key.indexOf(id + '_') === 0) delete R[k][key]; }); });
       Object.keys(R.payments).forEach(function (k) { if (k === id || k.indexOf(id + '_') === 0) delete R.payments[k]; });
       delete R.progress[id]; R.penalties = R.penalties.filter(function (p) { return p.studentId !== id; });
       persist('room'); renderPage();
@@ -2516,7 +2542,7 @@
     data.forEach(function (r) {
       var name = cleanStName(cols.names.map(function (i) { return r[i] || ''; }).filter(Boolean).join(' ')), phone = cols.phone >= 0 ? (phoneDigits(r[cols.phone]) || normCell(r[cols.phone])) : '', note = cols.note >= 0 ? normCell(r[cols.note]) : '';
       if (cols.phone < 0) { var m = name.match(/^(.*?)[\s,;\-–|]*(\+?\d[\d .\-]{7,13}\d)\s*$/); if (m && looksPhone(m[2])) { name = cleanStName(m[1]); phone = phoneDigits(m[2]); } }
-      if (!looksName(name)) return; var k = stripVN(name); if (H_SKIP.test(k) || seen[k]) return; seen[k] = 1; out.push({ name: name, phone: phone, note: note });
+      if (!looksName(name)) return; var k = stripVN(name); if (H_SKIP.test(k) || seen[k]) return; seen[k] = 1; out.push({ name: properName(name), phone: phone, note: note });
     });
     return out;
   }
@@ -2692,6 +2718,261 @@
       R.settings.orgs = ensureOrgs().filter(function (x) { return x.id !== id; }); R.classes.forEach(function (c) { if (c.org === id) delete c.org; });
       persist('room'); renderPage();
     }, true);
+  };
+
+  /* ----- Sắp xếp danh sách & chuẩn hoá tên ----- */
+  function sortSeg() {
+    var az = R.settings.stuSort === 'az';
+    return '<div class="seg sm" title="Áp dụng cho mọi lớp: danh sách, điểm danh, bảng điểm, nhận xét và file Excel xuất ra">' +
+      '<button class="' + (az ? '' : 'on') + '" data-act="stuSort" data-v="added">Thứ tự nhập</button><button class="' + (az ? 'on' : '') + '" data-act="stuSort" data-v="az">A → Z theo tên</button></div>';
+  }
+  CACT.stuSort = function (el) {
+    R.settings.stuSort = el.dataset.v === 'az' ? 'az' : 'added';
+    if (isAdmin()) persist('room'); else saveUI();
+    renderPage(); toast(R.settings.stuSort === 'az' ? 'Đã xếp học sinh A → Z theo tên' : 'Đã xếp theo thứ tự nhập');
+  };
+  CACT.fixNames = function (el) {
+    var n = 0; R.students.forEach(function (s) { if (s.classId !== el.dataset.id) return; var p = properName(s.name); if (p && p !== s.name) { s.name = p; n++; } });
+    persist('room'); renderPage(); toast('Đã chuẩn hoá ' + n + ' tên');
+  };
+  /* ============ Nộp bài: nhập file Excel (Azota, Google Forms, LMS…), hạn nộp, đánh dấu muộn ============ */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function isoLocal(y, mo, d, h, mi, s) { return y + '-' + pad2(mo) + '-' + pad2(d) + 'T' + pad2(h || 0) + ':' + pad2(mi || 0) + ':' + pad2(s || 0); }
+  /* Đọc thời điểm trong một ô: số ngày kiểu Excel, Date, hoặc chuỗi (10/12/2026 14:05, 2026-12-10 14:05:33, 2:05 PM 10/12/2026…) */
+  function cellTime(v) {
+    if (v == null || v === '') return '';
+    if (v instanceof Date && !isNaN(v)) return isoLocal(v.getFullYear(), v.getMonth() + 1, v.getDate(), v.getHours(), v.getMinutes(), v.getSeconds());
+    if (typeof v === 'number') {
+      if (v < 20000 || v > 80000) return '';
+      var d = new Date(Math.round((v - 25569) * 864e5));
+      return isoLocal(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());
+    }
+    var t = String(v).trim(), m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/), Y, Mo, D, h = 0, mi = 0, s = 0;
+    if (m) { Y = +m[1]; Mo = +m[2]; D = +m[3]; if (m[4] != null) { h = +m[4]; mi = +m[5]; s = +(m[6] || 0); } }
+    else {
+      var dm = t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/); if (!dm) return '';
+      var a = +dm[1], b = +dm[2]; Y = +dm[3]; if (Y < 100) Y += 2000;
+      if (a > 12) { D = a; Mo = b; } else if (b > 12) { Mo = a; D = b; } else { D = a; Mo = b; }
+      var tm = t.replace(dm[0], ' ').match(/(\d{1,2})[:h](\d{2})(?::(\d{2}))?\s*(AM|PM|SA|CH|sáng|chiều|tối)?/i);
+      if (tm) { h = +tm[1]; mi = +tm[2]; s = +(tm[3] || 0); var ap = (tm[4] || '').toLowerCase(); if (/pm|ch|chiều|tối/.test(ap) && h < 12) h += 12; if (/am|sa|sáng/.test(ap) && h === 12) h = 0; }
+    }
+    if (!(Mo >= 1 && Mo <= 12 && D >= 1 && D <= 31 && h < 24 && mi < 60)) return '';
+    return isoLocal(Y, Mo, D, h, mi, s);
+  }
+  /* Thời gian làm bài → số phút */
+  function cellDur(v, head) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') { if (v > 0 && v < 1) return Math.round(v * 1440 * 10) / 10; return /giay|sec/.test(head || '') ? Math.round(v / 6) / 10 : v; }
+    var t = stripVN(v), p = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+    if (p) return p[3] != null ? (+p[1]) * 60 + (+p[2]) + (+p[3]) / 60 : (+p[1]) + (+p[2]) / 60;
+    var h = t.match(/(\d+(?:[.,]\d+)?)\s*(gio|tieng|h\b|hour|hr)/), mi = t.match(/(\d+(?:[.,]\d+)?)\s*(phut|p\b|m\b|min)/), s = t.match(/(\d+)\s*(giay|s\b|sec)/);
+    if (h || mi || s) return (h ? parseFloat(h[1].replace(',', '.')) * 60 : 0) + (mi ? parseFloat(mi[1].replace(',', '.')) : 0) + (s ? +s[1] / 60 : 0);
+    var n = parseFloat(t.replace(',', '.')); return isNaN(n) ? null : n;
+  }
+  function cellScore(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return v >= 0 && v <= 10 ? Math.round(v * 100) / 100 : null;
+    var t = String(v).replace(/\s/g, '').replace(',', '.'), f = t.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/), pc = t.match(/^(\d+(?:\.\d+)?)%$/), n;
+    if (f) n = +f[1] / +f[2] * 10; else if (pc) n = +pc[1] / 10; else n = parseFloat(t);
+    return isNaN(n) || n < 0 || n > 10 ? null : Math.round(n * 100) / 100;
+  }
+  function fmtDur(min) {
+    if (min == null || isNaN(min)) return '';
+    var s = Math.round(min * 60), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+    return h ? h + ' giờ ' + (m ? m + ' phút' : '') : m ? m + ' phút' + (ss && m < 10 ? ' ' + ss + ' giây' : '') : ss + ' giây';
+  }
+  function fmtLate(min) {
+    if (min < 60) return Math.max(1, Math.round(min)) + ' phút';
+    if (min < 1440) { var h = Math.floor(min / 60), m = Math.round(min % 60); return h + ' giờ' + (m ? ' ' + m + ' phút' : ''); }
+    var d = Math.floor(min / 1440), hh = Math.round(min % 1440 / 60); return d + ' ngày' + (hh ? ' ' + hh + ' giờ' : '');
+  }
+  function tsDate(iso) { var m = String(iso || '').match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : null; }
+  function fmtTs(iso, withYear) { var m = String(iso || '').match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? m[4] + ':' + m[5] + ' ' + m[3] + '/' + m[2] + (withYear ? '/' + m[1] : '') : ''; }
+  /* Tình trạng nộp bài của một học sinh với một bài */
+  function subInfo(sid, ex) {
+    var s = (R.subs || {})[sid + '_' + ex.id], o = { has: !!s, at: s && s.at || '', dur: s ? s.dur : null, note: s && s.note || '', status: '', lateMin: 0 };
+    if (s && s.at && ex.deadline) {
+      var a = tsDate(s.at), d = tsDate(ex.deadline.length === 16 ? ex.deadline + ':59' : ex.deadline);
+      if (a && d) { o.lateMin = (a - d) / 60000; o.status = o.lateMin > 0 ? 'late' : 'ontime'; }
+    } else if (s) o.status = 'done';
+    else if (ex.deadline) o.status = 'missing';
+    return o;
+  }
+  function subLabel(o) { return o.status === 'late' ? 'Muộn ' + fmtLate(o.lateMin) : o.status === 'ontime' ? 'Đúng hạn' : o.status === 'done' ? 'Đã nộp' : o.status === 'missing' ? 'Chưa nộp' : ''; }
+  function examSubStats(ex, sts) {
+    var n = 0, late = 0, miss = 0; sts.forEach(function (st) { var o = subInfo(st.id, ex); if (o.has) n++; if (o.status === 'late') late++; if (o.status === 'missing') miss++; });
+    return { n: n, late: late, miss: miss, any: n > 0 || !!ex.deadline };
+  }
+  /* Ô điểm trong Bảng điểm: dòng nhỏ báo giờ nộp / muộn */
+  function subCell(st, ex) {
+    var o = subInfo(st.id, ex); if (!o.status) return '';
+    var tip = [subLabel(o), o.at ? 'Nộp lúc ' + fmtTs(o.at, true) : '', o.dur != null ? 'Làm bài ' + fmtDur(o.dur) : '', o.note ? 'Nhận xét: ' + o.note : ''].filter(Boolean).join('\n');
+    return '<span class="sub-st ' + o.status + '" title="' + esc(tip) + '">' + (o.status === 'missing' ? 'Chưa nộp' : (o.status === 'late' ? '⚠ ' : '') + fmtTs(o.at)) + (o.note ? ' 💬' : '') + '</span>';
+  }
+
+  /* ----- Hạn nộp của một bài ----- */
+  CACT.exDeadline = function (el) {
+    var ex = R.exams.find(function (x) { return x.id === el.dataset.id; }); if (!ex) return;
+    openModal('dlM', 'Hạn nộp · ' + esc(ex.name), '<label class="lbl mt0">Hạn nộp bài</label><input class="inp" type="datetime-local" id="dlVal" value="' + esc((ex.deadline || '').slice(0, 16)) + '">' +
+      '<p class="hint">Bài nộp sau thời điểm này sẽ được đánh dấu <b style="color:#DB2777">Muộn</b>. Học sinh chưa có trong file nộp bài sẽ hiện <b>Chưa nộp</b>.</p>',
+      (ex.deadline ? '<button class="btn left danger-t" data-act="dlSave" data-id="' + ex.id + '" data-clear="1">Bỏ hạn nộp</button>' : '') + '<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="dlSave" data-id="' + ex.id + '">Lưu</button>');
+  };
+  CACT.dlSave = function (el) {
+    var ex = R.exams.find(function (x) { return x.id === el.dataset.id; }), v = el.dataset.clear ? '' : $('#dlVal').value;
+    if (v) ex.deadline = v; else delete ex.deadline;
+    persist('room'); closeModal(); renderPage();
+  };
+
+  /* ----- Nhập file kết quả nộp bài ----- */
+  var SUB_FIELDS = [
+    ['name', 'Họ tên học sinh', true],
+    ['at', 'Thời gian nộp', true],
+    ['dur', 'Thời gian làm bài'],
+    ['start', 'Bắt đầu làm (để tự tính thời gian làm)'],
+    ['score', 'Điểm'],
+    ['note', 'Nhận xét']
+  ];
+  var SUB_RX = {
+    dur: /thoi gian lam|lam bai trong|thoi gian thuc hien|time spent|time taken|duration|thoi luong|so phut/,
+    at: /thoi gian nop|nop luc|nop bai luc|ngay nop|gio nop|thoi diem nop|dau thoi gian|timestamp|submitted|submission|hoan thanh luc|thoi gian hoan thanh|thoi gian ket thuc|ket thuc luc|end time|completed|finish|nop bai$/,
+    start: /bat dau|start|thoi gian vao/,
+    score: /^diem( so| bai| thi| tong)?$|^diem\b(?!.*danh)|score|grade|points|ket qua|tong diem/,
+    note: /nhan xet|comment|feedback|loi phe|ghi chu|danh gia/,
+    name: /^(ho\s*(va\s*)?ten|ho ten|ten hoc sinh|hoc sinh|ten hs|ho ten hs|full ?name|name|student( name)?|ten thi sinh|thi sinh)$|ho va ten|ho ten|ten hoc sinh|ten thi sinh/
+  };
+  var SI = null;
+  function siDetect(rows) {
+    var best = { hi: -1, map: {}, sc: 0 };
+    for (var i = 0; i < Math.min(rows.length, 15); i++) {
+      var h = rows[i].map(function (c) { return stripVN(c instanceof Date ? '' : c); }), map = {}, used = {}, sc = 0;
+      ['dur', 'at', 'start', 'score', 'note', 'name'].forEach(function (f) {
+        var j = h.findIndex(function (c, x) { return c && !used[x] && SUB_RX[f].test(c); }); if (j >= 0) { map[f] = j; used[j] = 1; sc++; }
+      });
+      var ho = h.findIndex(function (c, x) { return !used[x] && /^(ho|ho dem|ho lot|ho va ten dem)$/.test(c); }), te = h.findIndex(function (c, x) { return !used[x] && c === 'ten'; });
+      if (map.name == null && ho >= 0 && te >= 0) { map.name = ho; map.name2 = te; sc++; }
+      if (map.name != null && sc > best.sc) best = { hi: i, map: map, sc: sc };
+    }
+    var data = rows.slice(best.hi + 1), nc = Math.max.apply(null, [1].concat(data.map(function (r) { return r.length; })));
+    var stat = function (fn) { var out = []; for (var c = 0; c < nc; c++) { var k = 0, f = 0; data.forEach(function (r) { var v = r[c]; if (v === '' || v == null) return; f++; if (fn(v)) k++; }); out.push(f ? k / f : 0); } return out; };
+    var taken = function (c) { return Object.keys(best.map).some(function (k) { return best.map[k] === c; }); };
+    if (best.map.name == null) { var nl = stat(function (v) { return typeof v === 'string' && looksName(v) && !cellTime(v); }); var bn = nl.indexOf(Math.max.apply(null, nl)); if (nl[bn] > .5) best.map.name = bn; }
+    if (best.map.at == null) { var tl = stat(function (v) { return !!cellTime(v) && (typeof v === 'number' || /:/.test(String(v))); }); for (var c = 0; c < nc; c++) if (tl[c] > .6 && !taken(c)) { best.map.at = c; break; } }
+    return best;
+  }
+  function siHeads() { var h = SI.hi >= 0 ? SI.rows[SI.hi] : []; var nc = Math.max.apply(null, [1].concat(SI.rows.map(function (r) { return r.length; }))), out = []; for (var c = 0; c < nc; c++) out.push(normCell(h[c] instanceof Date ? '' : h[c]) || 'Cột ' + String.fromCharCode(65 + (c % 26))); return out; }
+  function siMatch(name, sts) {
+    var k = stripVN(cleanStName(name)); if (!k) return '';
+    var ex = sts.filter(function (s) { return stripVN(s.name) === k; }); if (ex.length === 1) return ex[0].id;
+    var tk = k.split(' '), sub = sts.filter(function (s) { var st = stripVN(s.name).split(' '); return tk.length >= 2 && (tk.every(function (t) { return st.indexOf(t) >= 0; }) || st.every(function (t) { return tk.indexOf(t) >= 0; })); });
+    if (sub.length === 1) return sub[0].id;
+    var given = sts.filter(function (s) { var st = stripVN(s.name).split(' '); return st[st.length - 1] === tk[tk.length - 1] && tk.length > 1 && st.some(function (t, i) { return i < st.length - 1 && tk.indexOf(t) >= 0; }); });
+    return given.length === 1 ? given[0].id : '';
+  }
+  function siRows() {
+    var m = SI.map, sts = stuOf(SI.cid), heads = siHeads(), out = [];
+    SI.rows.slice(SI.hi + 1).forEach(function (r, i) {
+      var name = m.name != null ? normCell(r[m.name]) + (m.name2 != null ? ' ' + normCell(r[m.name2]) : '') : '';
+      name = name.trim(); if (!name || !looksName(name)) return;
+      var at = m.at != null ? cellTime(r[m.at]) : '', st = m.start != null ? cellTime(r[m.start]) : '';
+      var dur = m.dur != null ? cellDur(r[m.dur], stripVN(heads[m.dur])) : null;
+      if (dur == null && at && st) { var a = tsDate(at), b = tsDate(st); if (a && b && a > b) dur = Math.round((a - b) / 600) / 100; }
+      var key = 'r' + i, sid = SI.pick[key] != null ? SI.pick[key] : siMatch(name, sts);
+      out.push({ key: key, name: name, sid: sid, at: at, start: st, dur: dur, score: m.score != null ? cellScore(r[m.score]) : null, rawScore: m.score != null ? normCell(r[m.score]) : '', note: m.note != null ? normCell(r[m.note]) : '' });
+    });
+    // Một học sinh nộp nhiều lần → lấy lần nộp cuối cùng
+    var last = {}; out.forEach(function (x) { if (!x.sid) return; var p = last[x.sid]; if (!p || (x.at || '') >= (p.at || '')) last[x.sid] = x; });
+    out.forEach(function (x) { x.dup = x.sid && last[x.sid] !== x; });
+    return out;
+  }
+  function siStatus(x) {
+    if (!x.at) return { cls: 'none', t: 'Không đọc được giờ nộp' };
+    if (!SI.deadline) return { cls: 'done', t: 'Đã nộp' };
+    var d = tsDate(SI.deadline + ':59'), a = tsDate(x.at), late = (a - d) / 60000;
+    return late > 0 ? { cls: 'late', t: 'Muộn ' + fmtLate(late) } : { cls: 'ontime', t: 'Đúng hạn' };
+  }
+  function siPreview() {
+    var list = siRows(), sts = stuOf(SI.cid), got = {}, late = 0, nomatch = 0;
+    list.forEach(function (x) { if (x.sid && !x.dup) { got[x.sid] = 1; if (siStatus(x).cls === 'late') late++; } if (!x.sid) nomatch++; });
+    var miss = sts.filter(function (s) { return !got[s.id]; });
+    var opt = function (sel) { return '<option value="">— Không khớp, bỏ qua —</option>' + sts.map(function (s) { return '<option value="' + s.id + '"' + (s.id === sel ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join(''); };
+    var h = '<div class="si-sum"><span class="ok">' + Object.keys(got).length + ' bài khớp</span>' + (SI.deadline ? '<span class="late">' + late + ' nộp muộn</span>' : '') + '<span class="miss">' + miss.length + ' chưa nộp</span>' + (nomatch ? '<span class="warn">' + nomatch + ' tên chưa khớp — chọn ở cột "Học sinh trong lớp"</span>' : '') + '</div>';
+    h += '<div class="tbl-wrap card si-tbl"><table class="tbl"><thead><tr><th>#</th><th>Tên trong file</th><th>Học sinh trong lớp</th><th>Nộp lúc</th><th>Làm trong</th>' + (SI.map.score != null ? '<th class="c">Điểm</th>' : '') + '<th>Tình trạng</th>' + (SI.map.note != null ? '<th>Nhận xét</th>' : '') + '</tr></thead><tbody>' +
+      list.map(function (x, i) {
+        var s = siStatus(x);
+        return '<tr class="' + (x.dup ? 'si-dup' : '') + '"><td class="hint">' + (i + 1) + '</td><td><b>' + esc(x.name) + '</b></td><td><select class="sel sm' + (x.sid ? '' : ' si-bad') + '" data-bind="siPick" data-k="' + x.key + '">' + opt(x.sid) + '</select></td>' +
+          '<td>' + (x.at ? fmtTs(x.at, true) : '<span class="hint">–</span>') + '</td><td>' + (x.dur != null ? fmtDur(x.dur) : '<span class="hint">–</span>') + '</td>' +
+          (SI.map.score != null ? '<td class="c"><b>' + (x.score != null ? x.score : '<span class="hint">' + esc(x.rawScore || '–') + '</span>') + '</b></td>' : '') +
+          '<td>' + (x.dup ? '<span class="hint">Lần nộp trước (bỏ qua)</span>' : '<span class="sub-st ' + s.cls + '">' + s.t + '</span>') + '</td>' + (SI.map.note != null ? '<td class="hint si-note">' + esc(x.note) + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    if (miss.length) h += '<p class="hint"><b>Chưa nộp (' + miss.length + '):</b> ' + miss.map(function (s) { return esc(s.name); }).join(', ') + '</p>';
+    $('#siPrev').innerHTML = h;
+    $('#siGo').disabled = !Object.keys(got).length;
+  }
+  function siForm() {
+    var heads = siHeads(), ex = examsOf(SI.cid);
+    var sel = function (f) { return '<select class="sel sm" data-bind="siMap" data-f="' + f + '"><option value="">— Không có —</option>' + heads.map(function (hd, i) { return '<option value="' + i + '"' + (SI.map[f] === i ? ' selected' : '') + '>' + esc(hd) + '</option>'; }).join('') + '</select>'; };
+    return '<div class="si-grid">' +
+      '<div><div class="sec-t">1. Cột trong file</div><div class="si-map">' + SUB_FIELDS.map(function (f) { return '<label>' + f[1] + (f[2] ? ' <span style="color:#DB2777">*</span>' : '') + '</label>' + sel(f[0]); }).join('') + '</div></div>' +
+      '<div><div class="sec-t">2. Lưu vào cột điểm / bài</div><select class="sel" id="siEx" data-bind="siEx"><option value="__new">＋ Tạo bài mới</option>' + ex.map(function (e) { return '<option value="' + e.id + '"' + (SI.exId === e.id ? ' selected' : '') + '>' + esc(e.name) + ' · ' + dd(e.date) + '</option>'; }).join('') + '</select>' +
+      '<div id="siNew"' + (SI.exId === '__new' ? '' : ' hidden') + '><div class="row" style="gap:8px;margin-top:8px"><input class="inp grow" id="siExName" value="' + esc(SI.exName) + '" placeholder="Tên bài, vd. Bài tập Unit 5"><input class="inp" type="date" id="siExDate" value="' + esc(SI.exDate) + '" style="width:150px"></div></div>' +
+      '<div class="sec-t" style="margin-top:14px">3. Hạn nộp bài là khi nào?</div><input class="inp" type="datetime-local" id="siDl" data-bind="siDl" value="' + esc(SI.deadline) + '">' +
+      '<p class="hint" style="margin:6px 0 0">Nộp sau giờ này sẽ bị đánh dấu <b style="color:#DB2777">Muộn</b>. Để trống nếu bài không có hạn.</p>' +
+      (SI.map.score != null ? '<label class="row" style="gap:6px;margin-top:10px"><input type="checkbox" id="siScore" checked> Ghi điểm trong file vào cột điểm</label>' : '') + '</div></div>' +
+      '<div id="siPrev"></div>';
+  }
+  CACT.subImport = function (el) {
+    var cid = el.dataset.id;
+    openModal('siM', 'Nhập kết quả nộp bài', '<p class="hint" style="margin-top:0">Chọn file Excel / CSV xuất từ Azota, Google Forms, Quizizz, Classroom… Web tự nhận cột Họ tên, Thời gian nộp, Thời gian làm, Điểm, Nhận xét; sau đó hỏi hạn nộp để đánh dấu ai nộp muộn.</p>' +
+      '<label class="btn pri">' + ic('upload') + 'Chọn file kết quả<input type="file" id="siFile" data-id="' + cid + '" accept=".xlsx,.xls,.csv,.txt" hidden></label> <span class="hint" id="siInfo"></span><div id="siBody"></div>',
+      '<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" id="siGo" data-act="subSave" disabled>Lưu kết quả</button>', true);
+    var m = $('#siM .modal'); if (m) m.classList.add('si-modal');
+  };
+  async function subFile(input) {
+    var f = input.files && input.files[0]; if (!f) return;
+    var cid = input.dataset.id, rows;
+    $('#siInfo').textContent = 'Đang đọc ' + f.name + '…';
+    try {
+      if (/\.(csv|txt)$/i.test(f.name)) rows = textRows(await f.text());
+      else { var X = await loadXLSX(), wb = X.read(await f.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
+    } catch (e) { $('#siInfo').textContent = ''; toast('Không đọc được file này'); return; }
+    rows = rows.filter(function (r) { return r.some(function (c) { return c !== '' && c != null; }); });
+    var det = siDetect(rows), base = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+    var exist = examsOf(cid).find(function (e) { return stripVN(e.name) === stripVN(base); });
+    SI = { cid: cid, rows: rows, hi: det.hi, map: det.map, pick: {}, exId: exist ? exist.id : '__new', exName: base.slice(0, 60), exDate: todayKey(), deadline: exist && exist.deadline ? exist.deadline.slice(0, 16) : todayKey() + 'T23:59' };
+    $('#siInfo').textContent = f.name + ' · ' + Math.max(0, rows.length - det.hi - 1) + ' dòng';
+    $('#siBody').innerHTML = siForm(); siPreview();
+    if (SI.map.name == null || SI.map.at == null) toast('Chưa nhận ra cột ' + (SI.map.name == null ? 'Họ tên' : 'Thời gian nộp') + ', chọn giúp ở mục 1 nhé');
+  }
+  function siBind(key, el) {
+    if (!SI) return false;
+    if (key === 'siMap') { var v = el.value === '' ? null : +el.value; if (v == null) delete SI.map[el.dataset.f]; else SI.map[el.dataset.f] = v; if (el.dataset.f === 'name') delete SI.map.name2; SI.pick = {}; var keep = $('#siDl').value; $('#siBody').innerHTML = siForm(); $('#siDl').value = keep; siPreview(); return true; }
+    if (key === 'siEx') { SI.exId = el.value; $('#siNew').hidden = el.value !== '__new'; var e = R.exams.find(function (x) { return x.id === el.value; }); if (e && e.deadline) { SI.deadline = e.deadline.slice(0, 16); $('#siDl').value = SI.deadline; siPreview(); } return true; }
+    if (key === 'siDl') { SI.deadline = el.value; siPreview(); return true; }
+    if (key === 'siPick') { SI.pick[el.dataset.k] = el.value; siPreview(); return true; }
+    return false;
+  }
+  CACT.subSave = function () {
+    if (!SI) return;
+    var ex;
+    if (SI.exId === '__new') {
+      var n = ($('#siExName').value || '').trim(); if (!n) { $('#siExName').focus(); toast('Đặt tên cho bài nhé'); return; }
+      ex = { id: 'ex_' + uid(), classId: SI.cid, name: n, date: $('#siExDate').value || todayKey(), weight: 1 }; R.exams.push(ex);
+    } else ex = R.exams.find(function (x) { return x.id === SI.exId; });
+    if (!ex) return;
+    SI.deadline = $('#siDl').value; if (SI.deadline) ex.deadline = SI.deadline; else delete ex.deadline;
+    R.subs = R.subs || {};
+    Object.keys(R.subs).forEach(function (k) { if (k.slice(-ex.id.length - 1) === '_' + ex.id) delete R.subs[k]; });
+    var wScore = $('#siScore') && $('#siScore').checked, n2 = 0, late = 0;
+    siRows().forEach(function (x) {
+      if (!x.sid || x.dup) return;
+      var o = {}; if (x.at) o.at = x.at; if (x.dur != null) o.dur = Math.round(x.dur * 100) / 100; if (x.note) o.note = x.note;
+      R.subs[x.sid + '_' + ex.id] = o; n2++;
+      if (wScore && x.score != null) R.scores[x.sid + '_' + ex.id] = x.score;
+      if (subInfo(x.sid, ex).status === 'late') late++;
+    });
+    var miss = stuOf(SI.cid).length - n2;
+    persist('room'); closeModal(); SI = null; U.classTab = 'exams'; renderPage();
+    toast('Đã lưu ' + n2 + ' bài' + (ex.deadline ? ' · ' + late + ' muộn' : '') + (miss > 0 ? ' · ' + miss + ' chưa nộp' : ''));
   };
   /* ============================ Trang: Cài đặt ============================ */
   function themePicker() {
@@ -2946,7 +3227,7 @@
   Object.keys(CACT).forEach(function (k) { if (!ACT[k]) ACT[k] = CACT[k]; });
   // Khách chỉ được xem: chặn mọi thao tác sửa
   var GUEST_OK = { go: 1, openNav: 1, closeNav: 1, closeModal: 1, themeModal: 1, themePick: 1, leaveGuest: 1, openClass: 1, classTab: 1, attMonth: 1, progFilter: 1, penFilter: 1, reportModal: 1, rxAll: 1, runReport: 1, orgPick: 1,
-    feeNotice: 1, copyNotice: 1, sound: 1, fullscreen: 1, tToggle: 1, tReset: 1, tPreset: 1, tAdd: 1, tCustom: 1, absent: 1, clearAbsent: 1, gN: 1, makeGroups: 1, copyGroups: 1, spin: 1, pickMode: 1, drawPick: 1, drawN: 1, cardsShuffle: 1, installApp: 1,
+    feeNotice: 1, copyNotice: 1, sound: 1, fullscreen: 1, tToggle: 1, tReset: 1, tPreset: 1, tAdd: 1, tCustom: 1, absent: 1, clearAbsent: 1, gN: 1, makeGroups: 1, copyGroups: 1, spin: 1, pickMode: 1, drawPick: 1, drawN: 1, cardsShuffle: 1, installApp: 1, stuSort: 1,
     resetCalled: 1, flipCard: 1, mathNew: 1, mathPick: 1, mathRight: 1, mathWrong: 1, mathGiveUp: 1, stuNote: 1, undo: 1, pwEye: 1, useLocal: 1, useGuest: 1, askOk: 1, seg: 1 };
   Object.keys(GACT).forEach(function (k) { if (!ACT[k]) ACT[k] = GACT[k]; GUEST_OK[k] = 1; });
   function copy(txt, msg) {
@@ -2992,8 +3273,9 @@
     }
   });
   document.addEventListener('change', function (e) {
-    var el = e.target, b = el.dataset && el.dataset.bind; if (!b) { if (el.id === 'importFile') doImport(el); if (el.id === 'impFile') importFile(el); if (el.id === 'orgFile') orgFile(el); if (el.id === 'bgFile') bgFile(el); return; }
+    var el = e.target, b = el.dataset && el.dataset.bind; if (!b) { if (el.id === 'importFile') doImport(el); if (el.id === 'impFile') importFile(el); if (el.id === 'siFile') subFile(el); if (el.id === 'orgFile') orgFile(el); if (el.id === 'bgFile') bgFile(el); return; }
     if (!isAdmin() && !/^(src|custom|groupLead|wheelRemove|attMonth|progQ|rxType|rxScope|rxScores|rxCt|mathOpt|gAuto|themeCustom|orgPick)$/.test(b)) return;
+    if (siBind(b, el)) return;
     switch (b) {
       case 'pickDate': if (el.value) { U.date = el.value; renderPage(); } break;
       case 'todoF': {

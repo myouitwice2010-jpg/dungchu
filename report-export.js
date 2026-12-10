@@ -96,6 +96,11 @@
     (o.exams || []).forEach((ex, i) => {
       const header = ex.name + (ex.date ? `\n(${fmtDate(ex.date).slice(0, 5)})` : '');
       cols.push({ key: 'ex' + i, header, group: 'score', width: Math.max(headW(header, 8, 18), tw('10.00', 11, true) + 2) });
+      if (o.withSubs && ex.hasSubs !== false) {
+        const sh = 'Nộp bài' + (ex.deadline ? `\n(hạn ${ex.deadline.slice(0, 11)})` : '');
+        const longest = Math.max(tw('Chưa nộp', 10, true), ...rows0.map(r => { const x = r.subs && r.subs[i]; return x ? Math.max(tw(x.label, 10, true), tw(x.at, 9, false), x.dur ? tw('Làm ' + x.dur, 9, false) : 0) : 0; }));
+        cols.push({ key: 'sb' + i, header: sh, group: 'score', width: clamp(Math.max(longest + 2, headW(sh, 10, 18)), 11, 20) });
+      }
     });
     if (o.includeAvg) {
       cols.push({ key: 'avg',  header: 'Điểm TB', group: 'score', width: headW('Điểm TB', 9, 12) });
@@ -221,7 +226,8 @@
       const rowIdx = HR + 1 + i;
       const row = ws.getRow(rowIdx);
       const zebra = i % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
-      const lines = Math.max(wrapLines(r.name, 11, true, colW('name') - 1), withEval ? wrapLines(r.note || '(Chưa có nhận xét)', 11, false, colW('note') - 1.5) : 1);
+      const subLines = o.withSubs ? Math.max(1, ...(r.subs || []).map(x => x ? 1 + (x.at ? 1 : 0) + (x.dur ? 1 : 0) : 1)) : 1;
+      const lines = Math.max(wrapLines(r.name, 11, true, colW('name') - 1), withEval ? wrapLines(r.note || '(Chưa có nhận xét)', 11, false, colW('note') - 1.5) : 1, subLines * 0.85);
       row.height = Math.max(24, lines * 15 + 9);
 
       cols.forEach((col, idx) => {
@@ -249,6 +255,18 @@
             cell.numFmt = '0.0#';
             const color = n >= 8 ? '#059669' : n < 5 ? '#DB2777' : '#1E293B';
             cell.font = { name: FONT, size: 11, bold: n >= 8 || n < 5, color: { argb: argb(color) } };
+          }
+        } else if (col.key.startsWith('sb')) {
+          const x = r.subs && r.subs[Number(col.key.slice(2))];
+          const SC = { late: ['#DB2777', '#FDF2F8'], ontime: ['#059669', null], done: ['#0369A1', null], missing: ['#94A3B8', null] };
+          if (!x) { cell.value = '–'; cell.font = { name: FONT, size: 11, color: { argb: argb('#94A3B8') } }; }
+          else {
+            const [ink, bg] = SC[x.status] || SC.done;
+            const rich = [{ text: x.label, font: { name: FONT, size: 10, bold: true, color: { argb: argb(ink) } } }];
+            if (x.at) rich.push({ text: '\n' + x.at, font: { name: FONT, size: 9, color: { argb: argb('#475569') } } });
+            if (x.dur) rich.push({ text: '\nLàm ' + x.dur, font: { name: FONT, size: 9, color: { argb: argb('#64748B') } } });
+            cell.value = { richText: rich };
+            if (bg) cell.fill = fill(bg);
           }
         } else if (col.key === 'avg') {
           if (r.avg === null || r.avg === undefined) {
@@ -296,6 +314,11 @@
     (withEval ? (o.levelSummary || []) : []).forEach(ls => {
       runs.push({ text: `●  ${ls.label}: ${ls.count}      `, font: { name: FONT, size: 11, bold: true, color: { argb: argb(ls.text) } } });
     });
+    if (o.withSubs) {
+      let late = 0, miss = 0; rows0.forEach(x => (x.subs || []).forEach(y => { if (y && y.status === 'late') late++; if (y && y.status === 'missing') miss++; }));
+      runs.push({ text: `●  Nộp muộn: ${late} lượt      `, font: { name: FONT, size: 11, bold: true, color: { argb: argb('#DB2777') } } });
+      if (miss) runs.push({ text: `●  Chưa nộp: ${miss} lượt      `, font: { name: FONT, size: 11, bold: true, color: { argb: argb('#64748B') } } });
+    }
     if (o.includeAvg && o.classAvg !== null && o.classAvg !== undefined) {
       runs.push({ text: `|   Điểm TB cả lớp: ${Number(o.classAvg).toFixed(2)}`, font: { name: FONT, size: 11, bold: true, color: { argb: argb('#5B21B6') } } });
     }
@@ -376,7 +399,7 @@
 
   function addStudentSheet(wb, o, st, sheetName, imgId) {
     const ws = wb.addWorksheet(sheetName, { views: [{ showGridLines: false }], properties: { defaultRowHeight: 20 } });
-    ws.columns = [{ width: 2 }, { width: 22 }, { width: 20 }, { width: 16 }, { width: 22 }, { width: 2 }];
+    ws.columns = o.withSubs ? [{ width: 2 }, { width: 28 }, { width: 20 }, { width: 15 }, { width: 17 }, { width: 2 }] : [{ width: 2 }, { width: 22 }, { width: 20 }, { width: 16 }, { width: 22 }, { width: 2 }];
     const L = 2, R = 5;
     const merge = (r, a = L, b = R) => { if (b > a) ws.mergeCells(r, a, r, b); return ws.getCell(r, a); };
     const BORDER = '#CBD5E1';
@@ -452,7 +475,8 @@
     // Điểm số
     if ((o.exams || []).length) {
       section('KẾT QUẢ HỌC TẬP', GROUPS.score.dark);
-      const hdr = [['Bài kiểm tra', L, L + 1], ['Ngày', L + 2, L + 2], ['Điểm', R, R]];
+      const WS = !!o.withSubs;
+      const hdr = WS ? [['Bài kiểm tra', L, L], ['Nộp bài', L + 1, L + 1], ['Thời gian làm', L + 2, L + 2], ['Điểm', R, R]] : [['Bài kiểm tra', L, L + 1], ['Ngày', L + 2, L + 2], ['Điểm', R, R]];
       ws.getRow(r).height = 20;
       hdr.forEach(([t, a, b]) => {
         if (b > a) ws.mergeCells(r, a, r, b);
@@ -464,16 +488,28 @@
       });
       r++;
       o.exams.forEach((ex, i) => {
-        ws.getRow(r).height = Math.max(21, wrapLines(ex.name, 11, false, 41) * 15 + 7);
-        ws.mergeCells(r, L, r, L + 1);
+        const x = WS && st.subs ? st.subs[i] : null;
+        ws.getRow(r).height = Math.max(WS ? 34 : 21, wrapLines(ex.name, 11, false, WS ? 20 : 41) * 15 + (WS ? 20 : 7));
+        if (!WS) ws.mergeCells(r, L, r, L + 1);
         const nc = ws.getCell(r, L);
-        nc.value = ex.name;
-        nc.font = { name: FONT, size: 11, color: { argb: argb('#334155') } };
+        if (WS) nc.value = { richText: [{ text: ex.name, font: { name: FONT, size: 11, color: { argb: argb('#334155') } } }, { text: '\n' + fmtDate(ex.date) + (ex.deadline ? ' · hạn ' + ex.deadline : ''), font: { name: FONT, size: 9, color: { argb: argb('#64748B') } } }] };
+        else { nc.value = ex.name; nc.font = { name: FONT, size: 11, color: { argb: argb('#334155') } }; }
         nc.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
-        const dc = ws.getCell(r, L + 2);
-        dc.value = fmtDate(ex.date);
-        dc.font = { name: FONT, size: 10, color: { argb: argb('#64748B') } };
-        dc.alignment = { horizontal: 'center', vertical: 'middle' };
+        if (WS) {
+          const sc = ws.getCell(r, L + 1), dc2 = ws.getCell(r, L + 2);
+          const ink = !x ? '#94A3B8' : x.status === 'late' ? '#DB2777' : x.status === 'ontime' ? '#059669' : x.status === 'missing' ? '#94A3B8' : '#0369A1';
+          sc.value = !x ? '–' : { richText: [{ text: x.label, font: { name: FONT, size: 10, bold: true, color: { argb: argb(ink) } } }].concat(x.at ? [{ text: '\n' + x.at, font: { name: FONT, size: 9, color: { argb: argb('#475569') } } }] : []) };
+          if (!x) sc.font = { name: FONT, size: 11, color: { argb: argb(ink) } };
+          sc.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          dc2.value = x && x.dur ? x.dur : '–';
+          dc2.font = { name: FONT, size: 10, color: { argb: argb(x && x.dur ? '#334155' : '#94A3B8') } };
+          dc2.alignment = { horizontal: 'center', vertical: 'middle' };
+        } else {
+          const dc = ws.getCell(r, L + 2);
+          dc.value = fmtDate(ex.date);
+          dc.font = { name: FONT, size: 10, color: { argb: argb('#64748B') } };
+          dc.alignment = { horizontal: 'center', vertical: 'middle' };
+        }
         const vc = ws.getCell(r, R);
         const v = st.scores[i];
         if (v === null || v === undefined || isNaN(Number(v))) {
@@ -488,7 +524,8 @@
         vc.alignment = { horizontal: 'center', vertical: 'middle' };
         for (let k = L; k <= R; k++) {
           ws.getCell(r, k).border = boxBorder(BORDER);
-          if (i % 2) ws.getCell(r, k).fill = fill('#F8FAFC');
+          if (x && x.status === 'late' && k === L + 1) ws.getCell(r, k).fill = fill('#FDF2F8');
+          else if (i % 2) ws.getCell(r, k).fill = fill('#F8FAFC');
         }
         r++;
       });
