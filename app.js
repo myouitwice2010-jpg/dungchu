@@ -701,7 +701,7 @@
       '<div class="app"><aside class="side" id="side">' +
       '<div class="side-head"><button class="logo-tile" data-act="go" data-page="' + (isAdmin() ? 'today' : 'classes') + '" aria-label="Trang chủ">' + whale() + '</button><div style="min-width:0"><div class="t1" id="appTitle"></div><div class="t2" id="appTag"></div></div></div>' +
       '<nav class="side-nav" id="nav"></nav>' +
-      '<div class="side-foot"><div class="sync" id="sync"></div><div class="side-foot-row">' +
+      '<div class="side-foot"><div class="sync" id="sync"></div><button class="btn sm pri install-btn" id="installBtn" data-act="installApp" hidden>' + ic('download') + 'Cài Dungchu thành app</button><div class="side-foot-row">' +
       '<button class="btn sm" data-act="themeModal">' + ic('palette') + 'Màu sắc</button>' +
       (mode === 'cloud' ? '<button class="btn sm" data-act="logout">' + ic('logout') + 'Đăng xuất</button>'
         : mode === 'guest' ? '<button class="btn sm" data-act="leaveGuest">' + ic('logout') + 'Thoát</button>'
@@ -709,6 +709,7 @@
       '</div></div></aside><div class="scrim" data-act="closeNav"></div>' +
       '<main class="main"><div class="topbar" id="top"></div><div class="page" id="page"></div></main></div>' +
       '<div class="peek-scrim" data-act="closePeek"></div><aside class="peek" id="peek" aria-label="Chi tiết việc"></aside>';
+    showInstall();
     window.addEventListener('scroll', function () { var t = $('#top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
   }
   function navBtn(on, act, attrs, icon, label, cnt, sub) {
@@ -1326,7 +1327,7 @@
   var P = { called: {}, last: {}, busy: false, rot: 0, cards: {}, math: { level: 'medium', count: 1, problems: [], revealed: false, winner: '', answering: '', wrong: [], acc: 0, runAt: 0, timer: null } };
   function calledOf() { return P.called[srcKey('wheelSrc')] || (P.called[srcKey('wheelSrc')] = []); }
   function pool() { var c = calledOf(), all = presentNames('wheelSrc'); return U.wheelRemove ? all.filter(function (n) { return c.indexOf(n) < 0; }) : all; }
-  function markCalled(n) { var c = calledOf(); var i = c.indexOf(n); if (i >= 0) c.splice(i, 1); c.push(n); P.last[srcKey('wheelSrc')] = n; chime(); }
+  function markCalled(n) { var c = calledOf(); var i = c.indexOf(n); if (i >= 0) c.splice(i, 1); c.push(n); P.last[srcKey('wheelSrc')] = n; chime(); confetti(); }
   function lastCalled() { return P.last[srcKey('wheelSrc')] || ''; }
   function pickerView() {
     var m = U.pickMode, pl = pool(), called = calledOf(), all = presentNames('wheelSrc');
@@ -1342,21 +1343,24 @@
   }
   function resultBox(name, label) { return name ? '<div class="pick-res"><div class="hint">' + (label || 'Xin mời') + '</div><div class="who">' + esc(name) + '</div></div>' : ''; }
   function stageWheel(pl) {
-    return '<div class="wheel-box" id="wheelBox"><canvas id="wheel"></canvas><div class="wheel-pin"></div><button class="wheel-hub" data-act="spin"' + (pl.length ? '' : ' disabled') + '>QUAY</button></div>' +
+    return '<p class="g-rule">Bấm <b>QUAY</b> (hoặc phím cách) — kim dừng ở tên ai thì người đó lên bảng.</p><div class="wheel-box" id="wheelBox"><canvas id="wheel"></canvas><div class="wheel-pin"></div><button class="wheel-hub" data-act="spin"' + (pl.length ? '' : ' disabled') + '>QUAY</button></div>' +
       '<div id="wheelRes" style="text-align:center;margin-top:14px;min-height:60px">' + (pl.length ? resultBox(lastCalled()) : '<p class="hint">' + (presentNames('wheelSrc').length ? 'Đã gọi hết lượt — bấm “Lượt mới”.' : 'Chưa có tên nào.') + '</p>') + '</div>';
   }
   function stageDraw(pl) {
-    var last = lastCalled();
-    return '<div class="draw"><div class="logo-tile big' + (P.busy ? ' bounce' : '') + '">' + whale() + '</div><div class="hint" id="drawSub" style="margin-top:12px;font-weight:700">' + (last ? 'Xin mời' : 'Bốc số học sinh') + '</div>' +
+    var last = lastCalled(), b = P.drawBatch || [], N = P.drawN || 1;
+    return '<p class="g-rule">Chọn số bạn cần gọi rồi bấm <b>Bốc số</b> (hoặc phím cách). Máy bốc lần lượt từng bạn.</p>' +
+      '<div class="draw"><div class="seg" style="margin-bottom:14px">' + [1, 2, 3, 4, 5].map(function (k) { return '<button class="' + (N === k ? 'on' : '') + '" data-act="drawN" data-n="' + k + '"' + (P.busy ? ' disabled' : '') + '>' + k + ' bạn</button>'; }).join('') + '</div>' +
+      '<div class="logo-tile big' + (P.busy ? ' bounce' : '') + '">' + whale() + '</div><div class="hint" id="drawSub" style="margin-top:12px;font-weight:700">' + (last ? 'Xin mời' : 'Bốc số học sinh') + '</div>' +
       '<div class="draw-name" id="drawName">' + esc(last || (pl.length ? 'Ai sẽ lên bảng?' : 'Chưa có tên nào')) + '</div>' +
-      '<button class="btn pri lg" data-act="drawPick"' + (pl.length && !P.busy ? '' : ' disabled') + ' style="margin-top:18px">' + ic('dice') + 'Bốc số</button></div>';
+      (b.length > 1 || (N > 1 && b.length) ? '<div class="names" style="justify-content:center;margin-top:10px" id="drawBatch">' + b.map(function (x, i) { return '<span class="name win">' + (i + 1) + '. ' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      '<button class="btn pri lg" data-act="drawPick"' + (pl.length && !P.busy ? '' : ' disabled') + ' style="margin-top:18px">' + ic('dice') + 'Bốc ' + (N > 1 ? N + ' bạn' : 'số') + '</button></div>';
   }
   function stageCards(all) {
     var k = srcKey('wheelSrc'), order = P.cards[k];
     if (!order || order.length !== all.length || !all.every(function (n) { return order.indexOf(n) >= 0; })) order = P.cards[k] = shuffle(all);
     if (!all.length) return '<div class="empty">' + ic('layers') + 'Chưa có tên nào.</div>';
     var called = calledOf(), last = lastCalled();
-    return '<p class="hint" style="text-align:center;font-weight:700;margin:4px 0 12px">Mời một bạn chọn số lá bài — lật ra tên ai thì người đó lên bảng!</p><div class="cards">' + order.map(function (n, i) {
+    return '<p class="g-rule">Mời một bạn chọn số lá bài — lật ra tên ai thì người đó lên bảng! <button class="btn sm ghost" data-act="cardsShuffle"' + (P.busy ? ' disabled' : '') + '>' + ic('shuffle') + 'Xáo lại bài</button></p><div class="cards">' + order.map(function (n, i) {
       var open = called.indexOf(n) >= 0;
       return '<button class="fcard' + (open ? ' flipped' : '') + '" data-act="flipCard" data-i="' + i + '"' + (open || P.busy ? ' disabled' : '') + '><span class="fin"><span class="ff back">' + (i + 1) + '</span><span class="ff front' + (n === last ? ' last' : '') + '">' + esc(n) + '</span></span></button>';
     }).join('') + '</div>' + resultBox(last, 'Lá bài vừa lật');
@@ -1414,17 +1418,43 @@
     return h;
   }
   function refreshPicker() { if (U.page === 'tools' && U.toolTab === 'picker') pageTools(); }
-  function drawPick() {
-    var pl = pool(); if (!pl.length || P.busy) return;
+  function drawPick(cont) {
+    var pl = pool(); if (!pl.length || (P.busy && !cont)) return;
+    if (!cont) P.drawBatch = [];
+    var N = P.drawN || 1, b = P.drawBatch;
+    if (!U.wheelRemove) pl = pl.filter(function (x) { return b.indexOf(x) < 0; });
+    if (!pl.length) { P.busy = false; refreshPicker(); return; }
     var win = pl[rand(pl.length)]; P.busy = true; refreshPicker();
-    var delay = 45, el = 0, cols = wheelColors();
+    var delay = 45, el = 0, lim = N > 1 ? 1500 : 2300;
     (function tick() {
       var n = $('#drawName'); if (!n) { P.busy = false; return; }
       el += delay;
-      if (el > 2300 || pl.length === 1) { P.busy = false; markCalled(win); refreshPicker(); var x = $('#drawName'); if (x && x.animate) x.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'scale(1)' }], 420); return; }
+      if (el > lim || pl.length === 1) {
+        b.push(win); markCalled(win);
+        var more = b.length < N && pool().filter(function (x) { return b.indexOf(x) < 0; }).length;
+        P.busy = !!more; refreshPicker();
+        var x = $('#drawName'); if (x && x.animate) x.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'scale(1)' }], 420);
+        if (more) setTimeout(function () { drawPick(true); }, 900);
+        return;
+      }
       n.textContent = pl[rand(pl.length)]; n.style.color = cssRGB(['--p-700', '--a-600', '--t-700'][rand(3)]);
       beep(900, .02, 0, .04); delay = Math.min(260, delay * 1.09); setTimeout(tick, delay);
     })();
+  }
+  /* Pháo giấy khi chọn được người */
+  function confetti() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cv = document.createElement('canvas'), W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
+    cv.className = 'confetti'; cv.width = W * dpr; cv.height = H * dpr; (document.fullscreenElement || document.body).appendChild(cv);
+    var c = cv.getContext('2d'); c.scale(dpr, dpr);
+    var cols = ['--p-400', '--a-400', '--t-400', '--p-300', '--a-300'].map(cssRGB).concat(['#FCD34D', '#F9A8D4']), ps = [];
+    for (var i = 0; i < 130; i++) ps.push({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .35, w: 6 + Math.random() * 6, h: 4 + Math.random() * 6, c: cols[rand(cols.length)] });
+    var t0 = performance.now();
+    (function f(now) {
+      var k = (now - t0) / 1800; c.clearRect(0, 0, W, H);
+      ps.forEach(function (p) { p.vy += .42; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; c.save(); c.globalAlpha = Math.max(0, 1 - k * k); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore(); });
+      if (k < 1) requestAnimationFrame(f); else cv.remove();
+    })(t0);
   }
   function wheelColors() {
     var r = ['--p-200', '--a-200', '--t-200', '--p-300', '--a-300', '--t-300'];
@@ -1483,7 +1513,9 @@
   ICONS.duel = '<circle class="d" cx="7.5" cy="12" r="4.2"/><circle class="d" cx="16.5" cy="12" r="4.2"/><path d="M11.2 6.5 12.8 4M12.8 20l-1.6-2.5M12 9.5v5"/>';
   ICONS.bomb = '<circle class="d" cx="10.5" cy="14" r="6.5"/><path d="M15.2 9.3 17 7.5M18.5 3.5v1.6M21 6h-1.6M20.3 4.2l-1.1 1.1"/><path d="M7.5 12.5a3 3 0 0 1 2.5-2"/>';
   ICONS.hash = '<rect class="d" x="3.8" y="3.8" width="16.4" height="16.4" rx="4"/><path d="M10.2 7.5 9.2 16.5M15 7.5l-1 9M7.5 10.5H17M7 13.5h9.5"/>';
-  PICK_MODES.push(['quiz', 'quiz', 'Câu đố'], ['duel', 'duel', 'Oẳn tù tì'], ['bomb', 'bomb', 'Bom nổ'], ['guess', 'hash', 'Số bí mật']);
+  ICONS.race = '<path class="d" d="M3 15.5c2.5 0 3.5-1.5 6-1.5s3.5 1.5 6 1.5 3.5-1.5 6-1.5V20H3z"/><path d="M5 11.5c0-3 2.5-5 6-5 3 0 5 1.6 6 4l2.5-1.5-.5 4c-2 1.5-4.5 2-8 2-3.5 0-6-1-6-3.5zM18 4.5l1.5 2M20.5 5h-2"/><circle class="f" cx="9" cy="10.3" r=".8"/>';
+  ICONS.gift = '<rect class="d" x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v3.5H3zM12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9zm0 0c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z"/>';
+  PICK_MODES.push(['quiz', 'quiz', 'Câu đố'], ['duel', 'duel', 'Oẳn tù tì'], ['bomb', 'bomb', 'Bom nổ'], ['guess', 'hash', 'Số bí mật'], ['race', 'race', 'Đua cá voi'], ['box', 'gift', 'Hộp bí mật']);
 
   // [câu hỏi, đáp án đúng, 3 đáp án nhiễu]
   var RIDDLES = {
@@ -1527,7 +1559,41 @@
       ['Cái gì đen khi mua về, đỏ khi dùng, xám khi vứt đi?', 'Cục than', 'Củ khoai', 'Que diêm', 'Cây nến'],
       ['Cái gì bạn cho người khác rồi mà vẫn phải giữ?', 'Lời hứa', 'Món quà', 'Cái bút', 'Tiền'],
       ['Xã nào đông dân nhất?', 'Xã hội', 'Xã đảo', 'Xã miền núi', 'Xã ven biển'],
-      ['Núi gì bị chặt ra từng khúc?', 'Núi Thái Sơn', 'Núi Bà Đen', 'Núi Ngự Bình', 'Núi Phú Sĩ']
+      ['Núi gì bị chặt ra từng khúc?', 'Núi Thái Sơn', 'Núi Bà Đen', 'Núi Ngự Bình', 'Núi Phú Sĩ'],
+      ['Cái gì càng nhiều thì càng không nhìn thấy gì?', 'Bóng tối', 'Ánh sáng', 'Cặp kính', 'Nước'],
+      ['Cái gì có đầu, có đuôi mà không có mình?', 'Đồng xu', 'Con rắn', 'Con cá', 'Cây bút'],
+      ['Bằng cái vung, vùng xuống ao, đào chẳng thấy, lấy chẳng được. Là gì?', 'Bóng mặt trăng', 'Cái nồi', 'Hòn đá', 'Con cá'],
+      ['Đàn chim đậu trên cành, thợ săn bắn cái rằm. Hỏi chết mấy con?', '15 con', '1 con', '0 con', '10 con'],
+      ['Rồng bay ở đâu và đáp ở đâu?', 'Bay ở Thăng Long, đáp ở Hạ Long', 'Bay ở Huế, đáp ở Đà Nẵng', 'Bay trên trời, đáp xuống biển', 'Bay ở Sa Pa, đáp ở Hà Giang'],
+      ['Cái gì càng chia sẻ thì càng nhiều thêm?', 'Niềm vui', 'Tiền', 'Cái bánh', 'Thời gian'],
+      ['Cái gì luôn sắp đến mà không bao giờ tới?', 'Ngày mai', 'Mùa hè', 'Tết', 'Cuối tuần'],
+      ['Đi thì nằm, đứng cũng nằm, nhưng nằm thì lại đứng. Là cái gì?', 'Bàn chân', 'Cái ghế', 'Con rắn', 'Cái giường'],
+      ['Hai người cha, hai người con đi câu, mỗi người được 1 con cá mà chỉ có 3 con. Vì sao?', 'Chỉ có ông, bố và cháu', 'Một người câu trượt', 'Một con cá nhảy mất', 'Có người ăn mất 1 con'],
+      ['Bèo mỗi ngày phủ gấp đôi, 10 ngày kín ao. Mấy ngày thì phủ được nửa ao?', '9 ngày', '5 ngày', '8 ngày', '7 ngày'],
+      ['Số tiếp theo của dãy 2, 4, 8, 16 là số mấy?', '32', '18', '24', '30'],
+      ['Số tiếp theo của dãy 1, 1, 2, 3, 5, 8 là số mấy?', '13', '11', '12', '15'],
+      ['Có 9 quả cam, cứ 30 phút ăn 1 quả. Ăn hết 9 quả mất bao lâu?', '4 tiếng', '4 tiếng 30 phút', '5 tiếng', '3 tiếng 30 phút'],
+      ['Thang dây buộc vào thuyền, 3 bậc chạm nước. Nước dâng 1 bậc mỗi giờ, sau 2 giờ có mấy bậc ngập?', 'Vẫn 3 bậc', '5 bậc', '1 bậc', '6 bậc'],
+      ['Hôm nay là thứ Bảy thì 10 ngày nữa là thứ mấy?', 'Thứ Ba', 'Thứ Hai', 'Thứ Tư', 'Chủ nhật'],
+      ['Một nửa của 2 cộng thêm 2 bằng mấy?', '3', '2', '4', '1'],
+      ['Từ 1 đến 100 có bao nhiêu chữ số 9?', '20', '10', '11', '19'],
+      ['Mua gà 50 nghìn, bán 60 nghìn, mua lại 70 nghìn, bán 80 nghìn. Lời bao nhiêu?', '20 nghìn', '10 nghìn', 'Hoà vốn', '30 nghìn'],
+      ['Trái gì không ăn được?', 'Trái đất', 'Trái xoài', 'Trái cam', 'Trái bơ'],
+      ['Bàn gì không có chân?', 'Bàn thắng', 'Bàn học', 'Bàn ăn', 'Bàn trà'],
+      ['Cây gì không có lá?', 'Cây số', 'Cây bàng', 'Cây xoài', 'Cây lúa'],
+      ['Mắt gì không nhìn được?', 'Mắt cá chân', 'Mắt người', 'Mắt chim', 'Mắt mèo'],
+      ['Tay gì không cầm được?', 'Tay áo', 'Tay phải', 'Tay trái', 'Tay người'],
+      ['Mũi gì không ngửi được?', 'Mũi tên', 'Mũi chó', 'Mũi người', 'Mũi voi'],
+      ['Chân gì không đi được?', 'Chân trời', 'Chân trái', 'Chân gà', 'Chân vịt'],
+      ['Hoa gì biết ăn, biết nói, biết hát?', 'Hoa hậu', 'Hoa hồng', 'Hoa sen', 'Hoa mai'],
+      ['Con gì bay được mà không có cánh?', 'Con diều', 'Con chim', 'Con bướm', 'Con ong'],
+      ['Cái gì có rất nhiều chữ mà không biết đọc?', 'Quyển sách', 'Cô giáo', 'Học sinh', 'Cái loa'],
+      ['Con gì sáng đi bốn chân, trưa đi hai chân, tối đi ba chân?', 'Con người', 'Con mèo', 'Con gà', 'Con nhện'],
+      ['Đường gì không ai đi?', 'Đường kính', 'Đường quốc lộ', 'Đường làng', 'Đường hầm'],
+      ['Cái gì có mặt mà không có mắt, có kim mà không khâu?', 'Đồng hồ', 'Cái gối', 'Con nhím', 'Cái áo'],
+      ['Không có chân, không có cánh, sao gọi là con? Đó là con gì?', 'Con đường', 'Con rắn', 'Con giun', 'Con cá'],
+      ['Có 5 cây nến cháy, gió thổi tắt 2 cây. Cuối cùng còn mấy cây nến?', '2 cây', '3 cây', '5 cây', '0 cây'],
+      ['Cái gì đầy lỗ mà vẫn giữ được nước?', 'Miếng bọt biển', 'Cái rổ', 'Cái lưới', 'Cái xô thủng']
     ],
     en: [
       ['What has keys but can\'t open locks?', 'A piano', 'A door', 'A car', 'A map'],
@@ -1559,19 +1625,48 @@
       ['What has a head and a tail but no body?', 'A coin', 'A snake', 'A comet', 'A fish'],
       ['If you have it, you want to share it. If you share it, you don\'t have it. What is it?', 'A secret', 'Money', 'Food', 'A cold'],
       ['What goes through cities and fields but never moves?', 'A road', 'A bus', 'A river', 'The wind'],
-      ['What can fill a room but takes up no space?', 'Light', 'Water', 'Furniture', 'People']
+      ['What can fill a room but takes up no space?', 'Light', 'Water', 'Furniture', 'People'],
+      ['What has to be broken before you can use it?', 'An egg', 'A glass', 'A promise', 'A window'],
+      ['I\'m tall when I\'m young and short when I\'m old. What am I?', 'A candle', 'A tree', 'A person', 'A building'],
+      ['What question can you never answer "yes" to?', '"Are you asleep?"', '"Are you hungry?"', '"Do you like English?"', '"Is it Monday?"'],
+      ['What is always coming but never arrives?', 'Tomorrow', 'Summer', 'The bus', 'Friday'],
+      ['What goes up and down but never moves?', 'Stairs', 'A lift', 'A ball', 'A yo-yo'],
+      ['What can you hold in your right hand but never in your left hand?', 'Your left elbow', 'A pen', 'A phone', 'A cup'],
+      ['What has cities but no houses, forests but no trees, water but no fish?', 'A map', 'A book', 'A desert', 'A painting'],
+      ['Which word becomes shorter when you add two letters to it?', 'Short', 'Long', 'Tall', 'Small'],
+      ['What is so fragile that saying its name breaks it?', 'Silence', 'Glass', 'An egg', 'Ice'],
+      ['What has a bottom at the top?', 'Your legs', 'A bottle', 'A box', 'A tree'],
+      ['What gets bigger the more you take away from it?', 'A hole', 'A cake', 'A pile', 'A bag'],
+      ['What has 13 hearts but no other organs?', 'A deck of cards', 'A doctor', 'A hospital', 'A love song'],
+      ['What comes once in a minute, twice in a moment, but never in a thousand years?', 'The letter M', 'The letter T', 'A second', 'A birthday'],
+      ['Where does "today" come before "yesterday"?', 'In a dictionary', 'In a calendar', 'In a diary', 'On the moon'],
+      ['What invention lets you look right through a wall?', 'A window', 'A mirror', 'A camera', 'A door'],
+      ['What has lots of eyes but can\'t see?', 'A potato', 'A spider', 'A fly', 'An owl'],
+      ['Mary\'s father has five daughters: Nana, Nene, Nini, Nono. What is the fifth daughter\'s name?', 'Mary', 'Nunu', 'Nina', 'Nana'],
+      ['If two\'s company and three\'s a crowd, what are four and five?', 'Nine', 'A party', 'A team', 'A family'],
+      ['What has one head, one foot and four legs?', 'A bed', 'A table', 'A chair', 'A horse'],
+      ['What has a tongue but cannot talk?', 'A shoe', 'A dog', 'A snake', 'A frog'],
+      ['What do you call a bear with no teeth?', 'A gummy bear', 'A polar bear', 'A teddy bear', 'A brown bear'],
+      ['Which room do ghosts avoid?', 'The living room', 'The bathroom', 'The kitchen', 'The classroom'],
+      ['What is orange and sounds like a parrot?', 'A carrot', 'An orange', 'A pumpkin', 'A goldfish'],
+      ['What has four legs in the morning, two at noon and three in the evening?', 'A human', 'A cat', 'A chicken', 'A spider'],
+      ['What can you put in a bucket to make it lighter?', 'A hole', 'Water', 'Sand', 'Ice'],
+      ['What kind of tree can you carry in your hand?', 'A palm', 'An oak', 'A pine', 'A bamboo'],
+      ['What starts with a P, ends with an E and has thousands of letters?', 'A post office', 'A page', 'A puzzle', 'A phone']
     ]
   };
   var GAME_INFO = {
     quiz: ['Câu đố loại dần', 'Cả nhóm cùng trả lời một câu đố bằng cách giơ ngón tay (A = 1 … D = 4). Ai sai bị loại. Còn một bạn cuối cùng thì bạn đó lên bảng.'],
     duel: ['Oẳn tù tì đấu loại', 'Máy chia cặp ngẫu nhiên, mỗi cặp oẳn tù tì, thắng thì đi tiếp. Nhà vô địch lên bảng. Có thể để máy oẳn tù tì giúp cho nhanh.'],
     bomb: ['Bom nổ', 'Quả bom nhảy qua tên các bạn rồi nổ bất chợt, ai dính bom bị loại. Bạn sống sót cuối cùng lên bảng. Máy chạy tự động, không cần bấm gì thêm.'],
+    race: ['Đua cá voi', 'Mỗi bạn là một chú cá voi trên đường bơi. Bấm xuất phát, cá voi bơi nhanh chậm ngẫu nhiên. Chú nào chạm đích đầu tiên thì bạn đó lên bảng. Mỗi ván chỉ khoảng 8 giây.'],
+    box: ['Hộp bí mật', 'Có bao nhiêu bạn thì có bấy nhiêu hộp quà, chỉ một hộp có ngôi sao. Lần lượt từng bạn chọn một hộp để mở. Ai mở trúng ngôi sao thì lên bảng.'],
     guess: ['Số bí mật', 'Máy giấu một số bí mật. Lần lượt từng bạn đoán, máy báo lớn hơn hay nhỏ hơn và thu hẹp khoảng. Ai đoán trúng thì lên bảng.']
   };
   var G = { mode: '', phase: 'setup', sel: {}, bank: 'vn', max: 100, auto: true };
-  var bombT = null;
+  var bombT = null, raceRaf = 0;
   function isGame(m) { return !!GAME_INFO[m]; }
-  function stopBomb() { clearTimeout(bombT); bombT = null; if (G.running) { G.running = false; P.busy = false; } }
+  function stopBomb() { clearTimeout(bombT); bombT = null; if (raceRaf) { cancelAnimationFrame(raceRaf); raceRaf = 0; } if (G.running) { G.running = false; P.busy = false; } }
   function gReset(mode) { stopBomb(); G = { mode: mode, phase: 'setup', sel: G.sel || {}, bank: G.bank || 'vn', max: G.max || 100, auto: G.auto !== false }; }
   function gSel() { var k = srcKey('wheelSrc'); return G.sel[k] || (G.sel[k] = {}); }
   function gCanPlay(n) { return !(U.wheelRemove && calledOf().indexOf(n) >= 0); }
@@ -1587,14 +1682,17 @@
         '<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="gAgain">' + ic('refresh') + 'Ván mới, cùng người chơi</button><button class="btn" data-act="gSetup">Chọn lại người chơi</button></div>';
       return h + gTrail();
     }
+    h += '<p class="g-rule">' + ({ quiz: 'Ai trả lời sai bị loại — bạn trụ lại cuối cùng lên bảng.', duel: 'Thắng thì đi tiếp — nhà vô địch lên bảng.', bomb: 'Dính bom thì bị loại — bạn sống sót cuối cùng lên bảng.', race: 'Cá voi của ai chạm đích đầu tiên thì bạn đó lên bảng.', box: 'Lần lượt chọn hộp — ai mở trúng ngôi sao ⭐ thì lên bảng.', guess: 'Lần lượt đoán số — ai đoán TRÚNG số bí mật thì lên bảng.' })[G.mode] + '</p>';
     if (G.mode === 'quiz') h += quizStage();
     else if (G.mode === 'duel') h += duelStage();
     else if (G.mode === 'bomb') h += bombStage();
+    else if (G.mode === 'race') h += raceStage();
+    else if (G.mode === 'box') h += boxStage();
     else h += guessStage();
     return h + '<div style="text-align:center;margin-top:16px"><button class="btn sm ghost" data-act="gSetup"' + (G.running ? ' disabled' : '') + '>' + ic('close') + 'Dừng, chọn lại người chơi</button></div>';
   }
   function gTrail() {
-    return G.out && G.out.length ? '<p class="hint" style="text-align:center;margin-top:12px">Đã bị loại: ' + G.out.map(esc).join(', ') + '</p>' : '';
+    return G.out && G.out.length ? '<p class="hint" style="text-align:center;margin-top:12px">' + ({ box: 'Mở hộp trống (an toàn): ', race: 'Về sau: ' }[G.mode] || 'Đã bị loại: ') + G.out.map(esc).join(', ') + '</p>' : '';
   }
   function gSetup() {
     var all = presentNames('wheelSrc'), s = gSel(), n = gPlayers().length, inf = GAME_INFO[G.mode];
@@ -1614,6 +1712,8 @@
     if (G.mode === 'quiz') { G.used = G.used || {}; quizNext(); }
     else if (G.mode === 'duel') duelPairs();
     else if (G.mode === 'bomb') { G.lit = ''; G.boom = ''; }
+    else if (G.mode === 'race') { G.pos = {}; G.alive.forEach(function (n) { G.pos[n] = 0; }); G.raced = false; }
+    else if (G.mode === 'box') { G.order = G.alive.slice(); G.turn = 0; G.boxes = G.alive.map(function () { return { open: false, who: '' }; }); G.star = rand(G.boxes.length); G.hist = []; }
     else { G.lo = 1; G.hi = G.max; G.secret = 1 + rand(G.max); G.order = G.alive.slice(); G.turn = 0; G.hist = []; }
     beep(660, .08, 0, .08); refreshPicker();
     if (G.mode === 'bomb' && G.auto) setTimeout(bombGo, 500);
@@ -1716,6 +1816,71 @@
     })();
   }
 
+
+  /* ----- Đua cá voi ----- */
+  function raceStage() {
+    var many = G.alive.length > 14;
+    return '<div class="race' + (many ? ' compact' : '') + '" id="raceBox">' + G.alive.map(function (n, i) {
+      var p = G.pos[n] || 0;
+      return '<div class="lane"><span class="ln">' + (i + 1) + '</span><div class="water"><span class="rw" data-n="' + esc(n) + '" style="left:calc(' + (p * 100) + '% - ' + (p * 46) + 'px)"><i>🐳</i><b>' + esc(n) + '</b></span></div><span class="flag">🏁</span></div>';
+    }).join('') + '</div><div class="row" style="justify-content:center;margin-top:14px">' +
+      '<button class="btn pri lg" data-act="gRaceGo"' + (G.running ? ' disabled' : '') + '>' + (G.running ? 'Đang bơi…' : '🐳 Xuất phát!') + '</button></div>';
+  }
+  function raceGo() {
+    if (G.mode !== 'race' || G.phase !== 'play' || G.running) return;
+    G.running = true; P.busy = true; refreshPicker();
+    var cd = $('#raceBox'), sp = {}, t0 = 0, last = 0, done = false;
+    G.alive.forEach(function (n) { G.pos[n] = 0; sp[n] = .1 + Math.random() * .03; });
+    var els = {}; $$('.rw', cd).forEach(function (e) { els[e.dataset.n] = e; });
+    var count = 3; (function cdown() {
+      var b = $('[data-act="gRaceGo"]'); if (b) b.textContent = count ? count + '…' : 'Bơi!';
+      beep(count ? 600 : 1000, .12, 0, .1);
+      if (count--) { bombT = setTimeout(cdown, 600); return; }
+      raceRaf = requestAnimationFrame(frame);
+    })();
+    function frame(now) {
+      if (!$('#raceBox')) { stopBomb(); return; }
+      if (!t0) { t0 = last = now; }
+      var dt = Math.min(.05, (now - last) / 1000); last = now; var lead = '', lp = -1;
+      G.alive.forEach(function (n) {
+        sp[n] += (Math.random() - .5) * .12 * dt * 10; sp[n] = Math.max(.06, Math.min(.2, sp[n]));
+        if (Math.random() < .01) sp[n] += .05;
+        G.pos[n] = Math.min(1, G.pos[n] + sp[n] * dt);
+        if (G.pos[n] > lp) { lp = G.pos[n]; lead = n; }
+        var e = els[n]; if (e) { e.style.left = 'calc(' + (G.pos[n] * 100) + '% - ' + (G.pos[n] * 46) + 'px)'; }
+      });
+      $$('.rw', cd).forEach(function (e) { e.classList.toggle('lead', e.dataset.n === lead); });
+      if (lp >= 1 && !done) {
+        done = true; raceRaf = 0; G.running = false; P.busy = false; beep(1200, .2, 0, .12);
+        var e = els[lead]; if (e) e.classList.add('win');
+        bombT = setTimeout(function () { G.out = G.alive.filter(function (x) { return x !== lead; }).sort(function (a, b) { return G.pos[b] - G.pos[a]; }); gWin(lead, '🐳 Về đích đầu tiên – mời lên bảng'); }, 900);
+        return;
+      }
+      raceRaf = requestAnimationFrame(frame);
+    }
+  }
+
+  /* ----- Hộp bí mật ----- */
+  function boxStage() {
+    var who = G.order[G.turn];
+    return '<div class="g-turn" style="margin-top:0">Lượt của <b>' + esc(who) + '</b> — chọn một hộp</div>' +
+      '<div class="boxes">' + G.boxes.map(function (b, i) {
+        return '<button class="gbox' + (b.open ? ' open' : '') + '" data-act="gBox" data-i="' + i + '"' + (b.open || G.running ? ' disabled' : '') + '>' +
+          (b.open ? '<span class="bi">💨</span><small>' + esc(b.who) + '</small>' : '<span class="bi">🎁</span><b>' + (i + 1) + '</b>') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="names g-order">' + G.order.map(function (n, i) { var opened = G.boxes.some(function (b) { return b.who === n; }); return '<span class="name' + (i === G.turn ? ' win' : opened ? ' off' : '') + '">' + (i + 1) + '. ' + esc(n) + '</span>'; }).join('') + '</div>';
+  }
+  function boxOpen(el) {
+    var i = +el.dataset.i, b = G.boxes[i]; if (!b || b.open || G.running) return;
+    var who = G.order[G.turn]; G.running = true; P.busy = true;
+    el.classList.add('shake'); beep(500, .05, 0, .06); beep(700, .05, .12, .06); beep(900, .05, .24, .06);
+    bombT = setTimeout(function () {
+      G.running = false; P.busy = false;
+      if (i === G.star) { el.classList.remove('shake'); el.classList.add('star'); el.innerHTML = '<span class="bi">⭐</span><small>' + esc(who) + '</small>'; bombT = setTimeout(function () { gWin(who, '⭐ Mở trúng ngôi sao – mời lên bảng'); }, 900); return; }
+      b.open = true; b.who = who; G.out.push(who); beep(260, .15, 0, .08);
+      G.turn = (G.turn + 1) % G.order.length; refreshPicker();
+    }, 750);
+  }
   /* ----- Số bí mật ----- */
   function guessStage() {
     var who = G.order[G.turn], span = G.max, l = (G.lo - 1) / span * 100, w = (G.hi - G.lo + 1) / span * 100;
@@ -1764,7 +1929,9 @@
     gDuelNext: duelNext,
     gBombGo: bombGo,
     gBombStop: function () { G.auto = false; var b = $('[data-act="gBombStop"]'); if (b) { b.disabled = true; b.textContent = 'Sẽ dừng sau lần nổ này'; } },
-    gGuess: guessDo
+    gGuess: guessDo,
+    gRaceGo: raceGo,
+    gBox: boxOpen
   };
   /* ============================ Lớp học ============================ */
   var CACT = {}; // các hành động của phần lớp học (gộp vào ACT ở dưới)
@@ -2551,6 +2718,7 @@
       '<div class="grow"><label class="lbl mt0">Dòng mô tả dưới tên</label><input class="inp" data-bind="set" data-f="tagline" value="' + esc(st.tagline) + '"></div></div>' +
       '<label class="lbl">Lời chào gọi bạn là</label><input class="inp" data-bind="set" data-f="name" value="' + esc(st.name) + '" placeholder="vd. cô Dung">' +
       '<label class="row" style="gap:6px;margin-top:14px"><input type="checkbox" data-bind="setChk" data-f="showSunday"' + (st.showSunday ? ' checked' : '') + '> Có dạy Chủ nhật</label></div></section>';
+    h += installCard();
     h += '<section class="card"><div class="card-h"><h2>' + ic('clock') + 'Giờ các tiết</h2><span class="grow"></span><button class="btn sm ghost" data-act="perReset">Mặc định</button></div><div class="card-b">' +
       '<div class="row" style="margin-bottom:8px"><span class="hint">Buổi sáng gồm</span><input class="inp" type="number" min="0" max="' + st.periods.length + '" data-bind="setNum" data-f="morning" value="' + st.morning + '" style="width:70px"><span class="hint">tiết đầu</span></div>' +
       '<div style="display:grid;grid-template-columns:70px 1fr 1fr 34px;gap:6px 8px;align-items:center">' +
@@ -2589,6 +2757,32 @@
     var on = k === 'enableFees' ? R.settings[k] !== false : !!R.settings[k];
     return '<label class="feat"><input type="checkbox" data-bind="roomSet" data-f="' + k + '"' + (on ? ' checked' : '') + '><span><b>' + title + '</b><span class="hint">' + desc + '</span></span></label>';
   }
+
+  /* ===== Cài thành app (PWA) ===== */
+  var installEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; showInstall(); });
+  window.addEventListener('appinstalled', function () { installEvt = null; showInstall(); toast('Đã cài Dungchu thành app 🐳'); if (U.page === 'settings') renderPage(); });
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function showInstall() { var b = $('#installBtn'); if (b) b.hidden = isStandalone() || !installEvt; }
+  function installHow() {
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), safari = /Safari/.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS/.test(ua);
+    if (ios) return 'Trên iPhone / iPad: mở web bằng <b>Safari</b>, bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>.';
+    if (safari) return 'Trên Safari của Mac: menu <b>Tệp</b> → <b>Thêm vào Dock</b> (macOS Sonoma trở lên).';
+    if (/Firefox/.test(ua)) return 'Firefox trên máy tính chưa hỗ trợ cài app. Mở web này bằng <b>Chrome</b> hoặc <b>Edge</b> rồi bấm nút cài.';
+    return 'Trên Chrome / Edge: bấm biểu tượng <b>cài đặt</b> (màn hình có mũi tên ↓) ở cuối thanh địa chỉ, hoặc menu <b>⋮</b> → <b>Truyền, lưu và chia sẻ</b> → <b>Cài đặt trang dưới dạng ứng dụng</b>. Trên Android: menu ⋮ → <b>Thêm vào màn hình chính</b>.';
+  }
+  function installCard() {
+    var st = isStandalone();
+    return '<section class="card"><div class="card-h"><h2>' + ic('download') + 'Cài thành app trên máy</h2></div><div class="card-b">' +
+      '<div class="row" style="gap:14px;align-items:flex-start"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:16px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.08)">' +
+      '<div class="grow"><p style="margin:0 0 8px;line-height:1.55">' + (st ? '<b>Bạn đang dùng Dungchu dạng app.</b> ' : '') + 'App mở trong cửa sổ riêng có logo cá voi, ghim được lên thanh tác vụ / Dock / màn hình chính. Dữ liệu vẫn đồng bộ với web qua Firebase, sửa ở đâu cũng cập nhật ở chỗ kia. Mỗi lần mở app sẽ tự lấy bản mới nhất khi có mạng.</p>' +
+      (st ? '' : installEvt ? '<button class="btn pri" data-act="installApp">' + ic('download') + 'Cài Dungchu ngay</button>' : '<p class="hint" style="margin:0;line-height:1.6">' + installHow() + '</p>') +
+      '</div></div></div></section>';
+  }
+  CACT.installApp = function () {
+    if (installEvt) { var ev = installEvt; ev.prompt(); (ev.userChoice || Promise.resolve({})).then(function (r) { if (r.outcome === 'accepted') installEvt = null; showInstall(); }); return; }
+    openModal('instM', 'Cài Dungchu thành app', '<p style="line-height:1.6;margin:0">' + installHow() + '</p>', '<button class="btn pri" data-act="closeModal">Đã hiểu</button>');
+  };
   /* ============================ Sự kiện ============================ */
   var ACT = {
     go: function (el) { go(el.dataset.page, el.dataset.tab); },
@@ -2721,7 +2915,9 @@
     },
     spin: spin,
     pickMode: function (el) { U.pickMode = el.dataset.m; saveUI(); stopMath(); stopBomb(); if (isGame(U.pickMode) && G.mode !== U.pickMode) gReset(U.pickMode); pageTools(); },
-    drawPick: drawPick,
+    drawPick: function () { drawPick(); },
+    drawN: function (el) { P.drawN = +el.dataset.n; P.drawBatch = []; refreshPicker(); },
+    cardsShuffle: function () { P.cards[srcKey('wheelSrc')] = null; beep(600, .05, 0, .06); refreshPicker(); },
     resetCalled: function () { P.called[srcKey('wheelSrc')] = []; P.last[srcKey('wheelSrc')] = ''; P.cards[srcKey('wheelSrc')] = null; P.math.winner = ''; pageTools(); },
     flipCard: function (el) {
       if (P.busy) return; var n = P.cards[srcKey('wheelSrc')][+el.dataset.i]; if (!n) return;
@@ -2750,7 +2946,7 @@
   Object.keys(CACT).forEach(function (k) { if (!ACT[k]) ACT[k] = CACT[k]; });
   // Khách chỉ được xem: chặn mọi thao tác sửa
   var GUEST_OK = { go: 1, openNav: 1, closeNav: 1, closeModal: 1, themeModal: 1, themePick: 1, leaveGuest: 1, openClass: 1, classTab: 1, attMonth: 1, progFilter: 1, penFilter: 1, reportModal: 1, rxAll: 1, runReport: 1, orgPick: 1,
-    feeNotice: 1, copyNotice: 1, sound: 1, fullscreen: 1, tToggle: 1, tReset: 1, tPreset: 1, tAdd: 1, tCustom: 1, absent: 1, clearAbsent: 1, gN: 1, makeGroups: 1, copyGroups: 1, spin: 1, pickMode: 1, drawPick: 1,
+    feeNotice: 1, copyNotice: 1, sound: 1, fullscreen: 1, tToggle: 1, tReset: 1, tPreset: 1, tAdd: 1, tCustom: 1, absent: 1, clearAbsent: 1, gN: 1, makeGroups: 1, copyGroups: 1, spin: 1, pickMode: 1, drawPick: 1, drawN: 1, cardsShuffle: 1, installApp: 1,
     resetCalled: 1, flipCard: 1, mathNew: 1, mathPick: 1, mathRight: 1, mathWrong: 1, mathGiveUp: 1, stuNote: 1, undo: 1, pwEye: 1, useLocal: 1, useGuest: 1, askOk: 1, seg: 1 };
   Object.keys(GACT).forEach(function (k) { if (!ACT[k]) ACT[k] = GACT[k]; GUEST_OK[k] = 1; });
   function copy(txt, msg) {
@@ -2850,6 +3046,10 @@
     var el = e.target, b = el.dataset && el.dataset.bind;
     if (e.key === 'ArrowDown' && (e.ctrlKey || e.metaKey) && $('#snNext')) { e.preventDefault(); $('#snNext').click(); return; }
     if (e.key === 'ArrowUp' && (e.ctrlKey || e.metaKey) && $('#snM .modal-f .btn.left')) { e.preventDefault(); $('#snM .modal-f .btn.left').click(); return; }
+    if (e.key === ' ' && U.page === 'tools' && U.toolTab === 'picker' && !$('.modal-bg') && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test((e.target || {}).tagName || '') && !e.target.isContentEditable) {
+      var sm = U.pickMode; if (sm === 'wheel') { e.preventDefault(); spin(); return; } if (sm === 'draw') { e.preventDefault(); drawPick(); return; }
+      if (sm === 'bomb' && G.phase === 'play') { e.preventDefault(); bombGo(); return; } if (sm === 'race' && G.phase === 'play') { e.preventDefault(); raceGo(); return; }
+    }
     if (e.key === 'Escape') { if ($('.modal-bg')) closeModal(); else if (U.openTodo) closePeek(); else document.body.classList.remove('nav-open'); return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       if (b === 'qadd' || b === 'qaddMini' || b === 'qaddClass') {

@@ -710,3 +710,36 @@ button.logo-tile { padding: 0; cursor: pointer; }
 .sn-lv button { border: 1px solid; }
 .sn-ta { min-height: 260px; font-size: 15px; line-height: 1.6; resize: vertical; }
 .sn-read { white-space: pre-wrap; line-height: 1.6; padding: 12px 14px; border-radius: 12px; background: rgb(var(--p-50)); min-height: 120px; }
+
+/* ===== Gọi tên: luật chơi, đua cá voi, hộp bí mật, pháo giấy ===== */
+.pick-modes { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 700px) { .pick-modes { grid-template-columns: repeat(3, 1fr); } }
+.g-rule { text-align: center; font-weight: 700; color: rgb(var(--p-800)); background: rgb(var(--a-50)); border: 1px dashed rgb(var(--a-200)); border-radius: 12px; padding: 7px 12px; margin: 0 auto 14px; max-width: 720px; font-size: 13.5px; line-height: 1.7; }
+.g-rule .btn { margin-left: 8px; vertical-align: middle; }
+.stage:fullscreen .g-rule { font-size: 2.2vh; }
+.race { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.lane { display: flex; align-items: center; gap: 8px; }
+.lane .ln { width: 22px; text-align: right; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.lane .flag { font-size: 18px; }
+.water { position: relative; flex: 1; height: 40px; border-radius: 10px; background: repeating-linear-gradient(90deg, rgb(var(--p-50)) 0 38px, rgb(var(--p-100)) 38px 40px); border: 1px solid rgb(var(--p-100)); }
+.water::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 4px; background: repeating-linear-gradient(0deg, #1F2937 0 5px, #fff 5px 10px); border-radius: 0 10px 10px 0; }
+.rw { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rw i { font-style: normal; font-size: 26px; display: inline-block; transform: scaleX(-1); }
+.rw b { font-size: 12.5px; color: rgb(var(--p-900)); background: rgba(255, 255, 255, .85); padding: 1px 7px; border-radius: 99px; }
+.rw.lead b { background: rgb(var(--a-400)); color: #fff; }
+.rw.win b { background: #059669; color: #fff; }
+.race.compact .water { height: 26px; }
+.race.compact .rw i { font-size: 18px; }
+.race.compact .rw b { font-size: 11px; }
+.race.compact { gap: 3px; }
+.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px; max-width: 900px; margin: 14px auto 0; }
+.gbox { aspect-ratio: 1; border-radius: 16px; border: 2px solid rgb(var(--p-200)); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; transition: .2s; }
+.gbox:hover:not(:disabled) { border-color: rgb(var(--a-400)); transform: translateY(-3px); }
+.gbox .bi { font-size: 34px; line-height: 1; }
+.gbox b { font-size: 15px; color: rgb(var(--p-800)); }
+.gbox small { font-size: 11px; color: var(--ink-3); max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gbox.open { opacity: .45; border-style: dashed; cursor: default; }
+.gbox.shake { animation: shake .2s linear infinite; }
+.gbox.star { border-color: #F59E0B; background: #FEF3C7; opacity: 1; transform: scale(1.12); }
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+.install-btn { width: 100%; justify-content: center; margin: 6px 0 8px; }
