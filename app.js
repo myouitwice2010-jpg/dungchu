@@ -1,4 +1,4 @@
-/* Dungchu — sổ tay giáo viên + quản lý lớp học (điểm danh, học phí, điểm, nhận xét, gọi tên…).
+/* Dungchu — sổ tay giáo viên + quản lý lớp học (điểm danh, học phí, điểm, nhận xét, gọi tên, bịt mắt bắt dê…).
  * Lưu trên Firebase Firestore (đồng bộ mọi máy), có bộ nhớ đệm trên máy để mở nhanh & dùng khi mất mạng.
  *   gvn/settings                 : cài đặt, giờ tiết, thời khoá biểu            (chỉ admin)
  *   gvn/data/days/{YYYY-MM-DD}   : bài dạy & ghi chú từng tiết trong ngày        (chỉ admin)
@@ -255,7 +255,7 @@
   try { Object.assign(U, JSON.parse(localStorage.getItem(UKEY) || '{}')); } catch (e) {}
   U.date = todayKey(); U.week = mondayOf(todayKey()); U.openTodo = null; U.attMonth = monthOf(todayKey());
   var saveUI = debounce(function () {
-    var keep = {}; ['schedTab', 'todoView', 'closed', 'groupSrc', 'wheelSrc', 'groupMode', 'groupN', 'groupLead', 'wheelRemove', 'custom', 'sound', 'logClass', 'classTab', 'pickMode', 'noteCls', 'notesOld', 'hiddenCols'].forEach(function (k) { keep[k] = U[k]; });
+    var keep = {}; ['schedTab', 'todoView', 'closed', 'groupSrc', 'wheelSrc', 'groupMode', 'groupN', 'groupLead', 'wheelRemove', 'custom', 'sound', 'logClass', 'classTab', 'pickMode', 'noteCls', 'notesOld', 'hiddenCols', 'ckScene', 'ckLen'].forEach(function (k) { keep[k] = U[k]; });
     try { localStorage.setItem(UKEY, JSON.stringify(keep)); } catch (e) {}
   }, 300);
   /* ============================ Firebase ============================ */
@@ -778,12 +778,12 @@
   }
   function rerender() {
     if (!$('#page')) return;
-    if (typing()) { needRender = true; renderNav(); return; }
+    if (typing() || ckBusy()) { needRender = true; renderNav(); return; }
     renderPage();
   }
   document.addEventListener('focusout', function () {
     if (!needRender) return;
-    setTimeout(function () { if (needRender && !typing()) { needRender = false; renderPage(); } }, 60);
+    setTimeout(function () { if (needRender && !typing() && !ckBusy()) { needRender = false; renderPage(); } }, 60);
   });
 
   function renderPage() {
@@ -1264,6 +1264,7 @@
     $('#page').innerHTML = h;
     if (tab === 'timer') updTimer();
     if (tab === 'picker' && U.pickMode === 'wheel') setTimeout(drawWheel, 0);
+    if (tab === 'picker' && U.pickMode === 'catch') catchMount();
   }
   function timerView() {
     var C = 2 * Math.PI * 46;
@@ -1356,6 +1357,7 @@
   function markCalled(n) { var c = calledOf(); var i = c.indexOf(n); if (i >= 0) c.splice(i, 1); c.push(n); P.last[srcKey('wheelSrc')] = n; chime(); confetti(); }
   function lastCalled() { return P.last[srcKey('wheelSrc')] || ''; }
   function pickerView() {
+    if (U.pickMode === 'catch') return catchView();
     var m = U.pickMode, pl = pool(), called = calledOf(), all = presentNames('wheelSrc');
     var stage = isGame(m) ? gameStage() : m === 'draw' ? stageDraw(pl) : m === 'cards' ? stageCards(all) : m === 'math' ? stageMath(all) : stageWheel(pl);
     return '<div class="wheel-wrap"><section class="card stage" id="stage"><div class="pick-modes">' + PICK_MODES.map(function (x) {
@@ -1959,6 +1961,456 @@
     gRaceGo: raceGo,
     gBox: boxOpen
   };
+  /* ============ Bịt mắt bắt dê: người bịt mắt xoay ba vòng rồi đi bắt, bắt trúng ai thì người đó lên bảng ============ */
+  ICONS.blind = '<circle class="d" cx="12" cy="12" r="8.6"/><path d="M3.6 10.3h16.8v3.2H3.6z"/><path d="M8.6 16.6c1.9 1.3 4.9 1.3 6.8 0"/>';
+  PICK_MODES.push(['catch', 'blind', 'Bịt mắt bắt dê']);
+  if (!U.ckScene) U.ckScene = 'meadow';
+  if (!U.ckLen) U.ckLen = 'mid';
+  var CK = { q: {}, pos: {}, log: {}, hide: false, res: null, run: null, raf: 0, last: 0, els: {}, kEl: null, catcher: null, mixScene: '', ro: null, press: null };
+  var CKO = '#33302b';
+  // Số giả ngẫu nhiên cố định để hình nền lần nào vẽ cũng giống nhau
+  function ckSeed(s) { return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+  function ckHash(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function ckCloud(x, y, s) { return '<g class="ck-drift"><g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M0 7a4 4 0 0 1 4-4 5.5 5.5 0 0 1 10-1.5 4.5 4.5 0 0 1 7.5 3.5 3 3 0 0 1-.5 6H2.5A3 3 0 0 1 0 7z" fill="#fff" stroke="' + CKO + '" stroke-width=".5"/></g></g>'; }
+  function ckSun(x, y) {
+    var r = '', i, a; for (i = 0; i < 8; i++) { a = i * Math.PI / 4; r += 'M' + (x + Math.cos(a) * 9).toFixed(1) + ' ' + (y + Math.sin(a) * 9).toFixed(1) + 'L' + (x + Math.cos(a) * 11.5).toFixed(1) + ' ' + (y + Math.sin(a) * 11.5).toFixed(1); }
+    return '<g class="ck-sun"><circle cx="' + x + '" cy="' + y + '" r="6.5" fill="#ffd45e" stroke="' + CKO + '" stroke-width=".6"/><path d="' + r + '" stroke="' + CKO + '" stroke-width=".6" stroke-linecap="round"/></g>';
+  }
+  function ckTufts(rnd, n, y0, y1, col) {
+    var h = '', i, x, y; for (i = 0; i < n; i++) { x = 4 + rnd() * 152; y = y0 + rnd() * (y1 - y0); h += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l.8-2.4.8 2.4.8-1.8.6 1.8'; }
+    return '<path d="' + h + '" fill="none" stroke="' + col + '" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  function ckDots(rnd, n, y0, y1, cols, r) {
+    var h = '', i; for (i = 0; i < n; i++) h += '<circle cx="' + (4 + rnd() * 152).toFixed(1) + '" cy="' + (y0 + rnd() * (y1 - y0)).toFixed(1) + '" r="' + r + '" fill="' + cols[i % cols.length] + '"/>';
+    return h;
+  }
+  function ckBgMeadow() {
+    var rnd = ckSeed(11), h = '<rect width="160" height="100" fill="#dcefff"/>' + ckSun(140, 15) + ckCloud(24, 8, 1.1) + ckCloud(80, 14, .8) + ckCloud(108, 5, .9);
+    h += '<path d="M0 46C18 34 34 36 50 44S86 33 104 41 140 31 160 39V62H0Z" fill="#bfe0a6" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<rect x="121" y="39" width="20" height="14" fill="#fff4dc" stroke="' + CKO + '" stroke-width=".5"/><path d="M118 40 131 30.5 144 40Z" fill="#e76f51" stroke="' + CKO + '" stroke-width=".5" stroke-linejoin="round"/><rect x="128.5" y="44.5" width="5" height="8.5" fill="#a5714a" stroke="' + CKO + '" stroke-width=".4"/><rect x="135" y="43" width="4" height="4" fill="#bfe3f5" stroke="' + CKO + '" stroke-width=".4"/>';
+    h += '<path d="M13.5 57V41" stroke="' + CKO + '" stroke-width="3.2"/><path d="M13.5 57V41" stroke="#9a6a45" stroke-width="2.2"/>';
+    h += '<g fill="#7cc474" stroke="' + CKO + '" stroke-width=".5"><circle cx="8.5" cy="38" r="6"/><circle cx="18.5" cy="37" r="6.5"/><circle cx="13.5" cy="30.5" r="7"/></g><g fill="#ff8fab"><circle cx="10" cy="35" r=".9"/><circle cx="17" cy="31" r=".9"/><circle cx="19" cy="38" r=".9"/></g>';
+    var posts = ''; for (var x = 3; x < 160; x += 8) posts += 'M' + x + ' 48.5v9';
+    h += '<path d="M0 51H160M0 55H160" stroke="#c89b6d" stroke-width="1"/><path d="' + posts + '" stroke="#9e7048" stroke-width="1.3" stroke-linecap="round"/>';
+    h += '<path d="M0 56C30 53 60 57.5 90 55S140 53 160 56V100H0Z" fill="#cdeaa8" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += ckTufts(rnd, 46, 60, 98, '#7fb069') + ckDots(rnd, 34, 60, 98, ['#ff8fab', '#ffd45e', '#ffffff'], .8);
+    return h;
+  }
+  function ckBgSea() {
+    var rnd = ckSeed(29), h = '<rect width="160" height="100" fill="#a6dbef"/><rect width="160" height="11" fill="#c9ecf7"/>';
+    var w = 'M0 11'; for (var x = 0; x < 160; x += 10) w += 'q2.5 -2 5 0t5 0';
+    h += '<path d="' + w + '" fill="none" stroke="#fff" stroke-width=".9"/>';
+    h += '<g fill="#fff" opacity=".2"><path d="M28 11 20 100H32L38 11Z"/><path d="M78 11 74 100H84L86 11Z"/><path d="M122 11 126 100H138L130 11Z"/></g>';
+    h += '<path d="M0 86C30 82 60 88 90 85S140 82 160 86V100H0Z" fill="#f4e2b8" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<g fill="none" stroke-linecap="round"><g class="ck-sway"><path d="M9 93C5 85 13 79 9 71S13 59 9 51" stroke="' + CKO + '" stroke-width="2.6"/><path d="M9 93C5 85 13 79 9 71S13 59 9 51" stroke="#4fa56f" stroke-width="1.8"/></g>' +
+      '<g class="ck-sway d2"><path d="M18 94C15 88 21 83 18 77S21 69 18 63" stroke="' + CKO + '" stroke-width="2.6"/><path d="M18 94C15 88 21 83 18 77S21 69 18 63" stroke="#6cc08b" stroke-width="1.8"/></g>' +
+      '<g class="ck-sway d3"><path d="M150 94C146 86 154 80 150 72S154 60 150 54" stroke="' + CKO + '" stroke-width="2.6"/><path d="M150 94C146 86 154 80 150 72S154 60 150 54" stroke="#4fa56f" stroke-width="1.8"/></g></g>';
+    h += '<ellipse cx="126" cy="90" rx="9" ry="5" fill="#a9b4c2" stroke="' + CKO + '" stroke-width=".5"/><ellipse cx="135" cy="92" rx="5" ry="3" fill="#bcc6d2" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<path d="M140 90c-1-6-4-8-6-12m6 12c1-7 4-9 7-13m-7 13v-10" stroke="' + CKO + '" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M140 90c-1-6-4-8-6-12m6 12c1-7 4-9 7-13m-7 13v-10" stroke="#ff8fab" stroke-width="1.7" fill="none" stroke-linecap="round"/>';
+    h += '<path d="M60 91l1.5-3 1.5 3 3 .5-2.4 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.4-2z" fill="#ffb84d" stroke="' + CKO + '" stroke-width=".4" stroke-linejoin="round"/><path d="M96 93a3 2 0 0 1 6 0z" fill="#fde2e4" stroke="' + CKO + '" stroke-width=".4"/>';
+    h += '<g fill="none" stroke="#fff" stroke-width=".45">';
+    for (var i = 0; i < 16; i++) h += '<circle class="ck-bub" style="animation-delay:-' + (rnd() * 6).toFixed(1) + 's" cx="' + (6 + rnd() * 148).toFixed(1) + '" cy="' + (80 + rnd() * 8).toFixed(1) + '" r="' + (.6 + rnd() * .9).toFixed(1) + '"/>';
+    return h + '</g>';
+  }
+  function ckBgGarden() {
+    var rnd = ckSeed(53), h = '<rect width="160" height="100" fill="#e6f4ff"/>' + ckSun(18, 14) + ckCloud(62, 7, 1) + ckCloud(118, 12, .8);
+    var hd = 'M0 46'; for (var x = 0; x < 160; x += 16) hd += 'c3-8 13-8 16 0';
+    h += '<path d="' + hd + 'V58H0Z" fill="#8fcf7c" stroke="' + CKO + '" stroke-width=".5"/>';
+    var pk = ''; for (x = 2; x < 160; x += 7) pk += '<path d="M' + x + ' 57V47.5l2-2.5 2 2.5V57Z"/>';
+    h += '<path d="M0 50H160M0 54H160" stroke="' + CKO + '" stroke-width="1.6"/><path d="M0 50H160M0 54H160" stroke="#fff" stroke-width="1"/><g fill="#fff" stroke="' + CKO + '" stroke-width=".4" stroke-linejoin="round">' + pk + '</g>';
+    h += '<path d="M0 56C40 54 80 57 120 55S150 55 160 56V100H0Z" fill="#d3edb3" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<path d="M70 100C74 88 92 80 100 70S118 60 124 57" fill="none" stroke="#f2e2c0" stroke-width="7" stroke-linecap="round"/>';
+    var fl = '', cols = ['#ff6b81', '#ffd45e', '#a29bfe', '#ff9f43', '#ffffff'];
+    for (var i = 0; i < 26; i++) { var fx = (i * 6.2 + rnd() * 3).toFixed(1), fy = (93 + rnd() * 4).toFixed(1); fl += '<path d="M' + fx + ' ' + fy + 'v4" stroke="#4f9d5d" stroke-width=".7"/><circle cx="' + fx + '" cy="' + fy + '" r="1.6" fill="' + cols[i % cols.length] + '" stroke="' + CKO + '" stroke-width=".35"/><circle cx="' + fx + '" cy="' + fy + '" r=".5" fill="#f4a300"/>'; }
+    h += ckTufts(rnd, 26, 60, 90, '#7fb069') + ckDots(rnd, 18, 60, 90, ['#ff8fab', '#ffd45e', '#ffffff'], .7) + fl;
+    h += '<rect x="146" y="40" width="1.4" height="18" fill="#9a6a45" stroke="' + CKO + '" stroke-width=".3"/><path d="M141.5 36.5h10.4v7h-10.4z" fill="#ffb4a2" stroke="' + CKO + '" stroke-width=".4"/><path d="M140 37 146.7 31.5 153.4 37" fill="none" stroke="' + CKO + '" stroke-width=".7" stroke-linejoin="round"/><circle cx="146.7" cy="40" r="1.3" fill="' + CKO + '"/>';
+    return h;
+  }
+  function ckBgSnow() {
+    var rnd = ckSeed(71), h = '<rect width="160" height="100" fill="#e7f0fa"/><circle cx="128" cy="14" r="6" fill="#fff6cf" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<path d="M0 50 24 22 44 46 66 15 92 48 118 24 140 44 160 30V60H0Z" fill="#c7d7ea" stroke="' + CKO + '" stroke-width=".5" stroke-linejoin="round"/>';
+    h += '<g fill="#fff" stroke="' + CKO + '" stroke-width=".4" stroke-linejoin="round"><path d="M24 22 18.9 28 22 27 25 29 28.6 27.4Z"/><path d="M66 15 60 22 63.5 21 67 23 71 21Z"/><path d="M118 24 112.6 30.3 116 29 119 31 122 29Z"/></g>';
+    function pine(x, s) { return '<g transform="translate(' + x + ' 58) scale(' + s + ')"><rect x="-1" y="-4" width="2" height="4" fill="#8b5e3c"/><path d="M0-26 7-12H-7ZM0-20 9-4H-9Z" fill="#3f7d5c" stroke="' + CKO + '" stroke-width=".5" stroke-linejoin="round"/><path d="M0-26 3-20H-3ZM-6-6h12" stroke="#fff" stroke-width="1" fill="#fff"/></g>'; }
+    h += pine(8, 1) + pine(19, .8) + pine(150, 1.1) + pine(140, .7);
+    h += '<path d="M0 56C40 52 80 58 120 54S150 55 160 57V100H0Z" fill="#fbfdff" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<ellipse cx="30" cy="88" rx="16" ry="5" fill="#d6ebf7" stroke="' + CKO + '" stroke-width=".4"/><path d="M22 87.5h6M33 89h7" stroke="#fff" stroke-width=".7" stroke-linecap="round"/>';
+    h += '<path d="M118 63a14 12 0 0 1 28 0Z" fill="#fff" stroke="' + CKO + '" stroke-width=".5"/><path d="M120.5 57h23M123.5 53h17M128 51v-4M136 51v-4M126 57v-4M138 57v-4M132 63v-6" stroke="#b7c9da" stroke-width=".4"/><path d="M128 63a4 5 0 0 1 8 0Z" fill="#9fb8cc" stroke="' + CKO + '" stroke-width=".4"/>';
+    h += ckDots(rnd, 20, 60, 98, ['#e3edf7'], 1.2);
+    h += '<g fill="#fff" stroke="#c9d6e3" stroke-width=".2">';
+    for (var i = 0; i < 26; i++) h += '<circle class="ck-flake" style="animation-delay:-' + (rnd() * 8).toFixed(1) + 's" cx="' + (rnd() * 160).toFixed(1) + '" cy="' + (-4 - rnd() * 6).toFixed(1) + '" r="' + (.5 + rnd() * .7).toFixed(1) + '"/>';
+    return h + '</g>';
+  }
+  // Nhân vật (vẽ nhìn sang phải, chân ở đáy khung 100 x 100)
+  function ckSvg(inner) { return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="' + CKO + '" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">' + inner + '</g></svg>'; }
+  function ckGoat(c) {
+    return ckSvg('<path d="M33 70v24M43 72v23M59 72v23M69 70v24" fill="none"/><path d="M22 57c-6-2-8-8-5-12" fill="none"/><ellipse cx="47" cy="62" rx="28" ry="15" fill="' + c + '"/>' +
+      '<path d="M62 52 71 33 83 37 75 58Z" fill="' + c + '"/><path d="M73 26c-3-8-9-12-15-11M80 25c2-8 7-12 13-11" fill="none"/><ellipse cx="80" cy="34" rx="12" ry="10" fill="' + c + '"/>' +
+      '<path d="M70 31c-7-1-11 2-12 5 5 1 9 0 12-3z" fill="' + c + '"/><circle cx="83" cy="31" r="2.3" fill="' + CKO + '" stroke="none"/><path d="M88 42c1 6-1 10-3 12-2-3-3-6-3-10" fill="#fff"/>' +
+      '<circle cx="72" cy="50" r="3.6" fill="#ffd34d" stroke-width="2.4"/>');
+  }
+  function ckFish(c) {
+    return ckSvg('<path d="M23 60 7 45 9 76Z" fill="' + c + '"/><path d="M44 44q8-13 21-7l-4 9z" fill="' + c + '"/><ellipse cx="52" cy="61" rx="32" ry="20" fill="' + c + '"/>' +
+      '<path d="M41 45q-6 16 0 32" fill="none" stroke="#fff" stroke-width="4.5" opacity=".7"/><path d="M52 66q7 9 15 3" fill="' + c + '" stroke-width="2.6"/>' +
+      '<circle cx="70" cy="56" r="5.5" fill="#fff" stroke-width="2.4"/><circle cx="71.5" cy="56" r="2.6" fill="' + CKO + '" stroke="none"/><path d="M80 67q-4 3-8 1" fill="none" stroke-width="2.4"/>');
+  }
+  function ckFly(c) {
+    var c2 = c.split('|'), a = c2[0], b = c2[1] || c2[0];
+    return ckSvg('<g class="ck-wing"><path d="M50 52C30 18 6 25 13 46c4 12 22 12 37 8Z" fill="' + a + '"/><path d="M50 52C70 18 94 25 87 46c-4 12-22 12-37 8Z" fill="' + a + '"/>' +
+      '<path d="M50 56c-16 4-28 20-18 28 10 6 16-10 18-24Z" fill="' + b + '"/><path d="M50 56c16 4 28 20 18 28-10 6-16-10-18-24Z" fill="' + b + '"/>' +
+      '<circle cx="27" cy="40" r="4.5" fill="#fff" stroke-width="2"/><circle cx="73" cy="40" r="4.5" fill="#fff" stroke-width="2"/></g>' +
+      '<ellipse cx="50" cy="62" rx="4.5" ry="17" fill="' + CKO + '"/><path d="M48 46q-6-12-12-14M52 46q6-12 12-14" fill="none" stroke-width="2.4"/>');
+  }
+  function ckPeng(c) {
+    return ckSvg('<ellipse cx="41" cy="93" rx="8" ry="3.6" fill="#f6a13a"/><ellipse cx="60" cy="93" rx="8" ry="3.6" fill="#f6a13a"/>' +
+      '<path d="M50 15C29 15 23 40 25 62s13 30 25 30 24-8 26-30S71 15 50 15Z" fill="#2f3440"/><path d="M50 35c-14 2-16 21-14 35s10 18 14 18 12-4 14-18-0-33-14-35Z" fill="#fff"/>' +
+      '<path d="M26 52C15 60 15 70 19 74c4-4 7-10 8-16M74 52c11 8 11 18 7 22-4-4-7-10-8-16" fill="#2f3440"/>' +
+      '<circle cx="43" cy="28" r="4" fill="#fff" stroke="none"/><circle cx="57" cy="28" r="4" fill="#fff" stroke="none"/><circle cx="44" cy="28" r="2" fill="' + CKO + '" stroke="none"/><circle cx="58" cy="28" r="2" fill="' + CKO + '" stroke="none"/>' +
+      '<path d="M45.5 34h9l-4.5 6.5Z" fill="#f6a13a" stroke-width="2.4"/><path d="M30 44c10 6 30 6 40 0v6c-10 6-30 6-40 0Z" fill="' + c + '" stroke-width="2.6"/><path d="M61 50l4 14 6-2-4-13" fill="' + c + '" stroke-width="2.6"/>');
+  }
+  // Người bắt: bịt mắt, hai tay đưa ra phía trước (bên phải)
+  function ckArms(y1, y2, col, hand) {
+    return '<path d="M58 ' + y1 + ' 90 ' + (y1 - 5) + 'M57 ' + y2 + ' 89 ' + (y2 - 1) + '" stroke="' + CKO + '" stroke-width="10"/><path d="M58 ' + y1 + ' 90 ' + (y1 - 5) + 'M57 ' + y2 + ' 89 ' + (y2 - 1) + '" stroke="' + col + '" stroke-width="5"/>' +
+      '<circle cx="91" cy="' + (y1 - 5) + '" r="4.6" fill="' + hand + '" stroke-width="2.6"/><circle cx="90" cy="' + (y2 - 1) + '" r="4.6" fill="' + hand + '" stroke-width="2.6"/>';
+  }
+  function ckBand(y, col) {
+    return '<path d="M33 ' + y + ' 69 ' + (y - 2) + ' 69 ' + (y + 7) + ' 33 ' + (y + 9) + 'Z" fill="' + col + '" stroke-width="2.6"/><g class="ck-tails"><path d="M34 ' + (y + 2) + ' 19 ' + (y - 5) + ' 21 ' + (y + 4) + 'ZM34 ' + (y + 6) + ' 20 ' + (y + 11) + ' 25 ' + (y + 15) + 'Z" fill="' + col + '" stroke-width="2.4"/></g>';
+  }
+  var CK_KID = ckSvg('<path d="M40 70 34 93 42 94 48 72ZM52 72 58 94 66 93 60 70Z" fill="#4a6fa5"/><ellipse cx="37" cy="95" rx="7.5" ry="3.6" fill="#e4572e"/><ellipse cx="63" cy="95" rx="7.5" ry="3.6" fill="#e4572e"/>' +
+    '<path d="M35 46q15-7 30 0l2 28q-17 5-34 0Z" fill="#ffd166"/><path d="M41 58h18" stroke="#f4a259" stroke-width="3" fill="none"/>' + ckArms(51, 59, '#f6cfa8', '#f6cfa8') +
+    '<circle cx="51" cy="27" r="15.5" fill="#f6cfa8"/><path d="M35.5 25C35 8 66 6 67 23c-7-6-22-6-31.5 2Z" fill="#3b2a20"/>' + ckBand(23, '#e63946') + '<path d="M55 37q5 3 9-1" fill="none" stroke-width="2.4"/><circle cx="62" cy="33" r="2.4" fill="#f4a3b5" stroke="none"/>');
+  var CK_WHALE = ckSvg('<path d="M15 52C7 40 2 39 4 33c8 2 12 8 16 14 2-8 8-14 16-14-2 8-8 16-14 22Z" fill="#6fa8dc"/>' +
+    '<path d="M17 57C19 32 50 22 74 28c18 5 24 24 18 38-6 14-32 18-52 14-14-3-23-12-23-23Z" fill="#83b9e6"/><path d="M38 78c18 5 42 2 52-12-10 6-32 8-52 4Z" fill="#eef6fc" stroke-width="2.6"/>' +
+    '<path d="M52 71c-2 9-10 15-16 13 4-6 8-12 12-16Z" fill="#6fa8dc"/>' +
+    '<path d="M63 36c8-3 19-1 28 6l-3 8c-8-6-17-8-27-5Z" fill="#e63946" stroke-width="2.6"/><g class="ck-tails"><path d="M63 38 52 31 55 40ZM62 43 51 46 55 51Z" fill="#e63946" stroke-width="2.4"/></g>' +
+    '<path d="M78 61q6 3 12-2" fill="none" stroke-width="2.4"/><circle cx="85" cy="56" r="2.6" fill="#f4a3b5" stroke="none"/><g class="ck-spout"><path d="M60 24c-2-8-6-12-12-12M63 24c2-10 8-12 12-10M61.5 23v-12" fill="none" stroke="#83b9e6" stroke-width="3"/></g>');
+  var CK_CAT = ckSvg('<path d="M32 78C14 76 9 58 18 51" fill="none" stroke-width="10"/><path d="M32 78C14 76 9 58 18 51" fill="none" stroke="#f0a04b" stroke-width="5"/>' +
+    '<ellipse cx="42" cy="92" rx="8" ry="5" fill="#f0a04b"/><ellipse cx="60" cy="92" rx="8" ry="5" fill="#f0a04b"/><path d="M35 50c0-10 31-10 31 0l2 36c-8 6-28 6-36 0Z" fill="#f0a04b"/>' +
+    '<ellipse cx="51" cy="71" rx="10" ry="13" fill="#fde8cf" stroke-width="2.4"/>' + ckArms(55, 63, '#f0a04b', '#fde8cf') +
+    '<path d="M38 22 36 5 49 15ZM57 15 69 5 68 22Z" fill="#f0a04b"/><circle cx="52" cy="30" r="17" fill="#f0a04b"/><path d="M47 15l1 5M53 14v6M59 15l-1 5" fill="none" stroke-width="2.2"/>' +
+    ckBand(25, '#7b5ea7') + '<path d="M60 39l3 2.5 3-2.5" fill="none" stroke-width="2.2"/><path d="M67 40l12-2M67 43l12 2" stroke-width="1.6" fill="none"/>');
+  var CK_BEAR = ckSvg('<ellipse cx="40" cy="92" rx="9" ry="5" fill="#fbfbf8"/><ellipse cx="61" cy="92" rx="9" ry="5" fill="#fbfbf8"/><path d="M31 50c2-10 36-10 38 0l2 36c-9 7-33 7-42 0Z" fill="#fbfbf8"/>' +
+    ckArms(55, 63, '#fbfbf8', '#fbfbf8') + '<path d="M33 46c11 5 25 5 36 0v6c-11 5-25 5-36 0Z" fill="#2a9d8f" stroke-width="2.6"/><path d="M40 51l-3 13 6 1 3-12" fill="#2a9d8f" stroke-width="2.6"/>' +
+    '<circle cx="38" cy="16" r="5.5" fill="#fbfbf8"/><circle cx="62" cy="15" r="5.5" fill="#fbfbf8"/><circle cx="50" cy="28" r="17" fill="#fbfbf8"/><ellipse cx="63" cy="36" rx="9" ry="6.5" fill="#fff" stroke-width="2.6"/><ellipse cx="69" cy="33" rx="3" ry="2.2" fill="' + CKO + '" stroke="none"/>' +
+    ckBand(21, '#e63946') + '<path d="M60 41q4 2 7-1" fill="none" stroke-width="2.2"/>');
+  var CK_SC = {
+    meadow: { name: 'Đồi cỏ', emo: '🐐', who: 'chú dê', bg: ckBgMeadow, crit: ckGoat, cat: CK_KID, kw: 11, area: [6, 94, 62, 95], home: 74, persp: true, cols: ['#ffffff', '#f4e6cc', '#dcd6cc', '#d9b48f', '#b08a6e', '#9a9a9a'], fx: 'walk' },
+    sea: { name: 'Đáy biển', emo: '🐟', who: 'chú cá', bg: ckBgSea, crit: ckFish, cat: CK_WHALE, kw: 15, area: [7, 93, 26, 88], home: 52, persp: false, cols: ['#ff9f43', '#feca57', '#ff6b81', '#48dbfb', '#1dd1a1', '#a29bfe', '#f8a5c2'], fx: 'swim' },
+    garden: { name: 'Vườn hoa', emo: '🦋', who: 'cô bướm', bg: ckBgGarden, crit: ckFly, cat: CK_CAT, kw: 11, area: [6, 94, 36, 90], home: 70, persp: false, cols: ['#ff9ff3|#feca57', '#54a0ff|#9be7ff', '#ff6b6b|#ffd166', '#a29bfe|#fbc4ab', '#1dd1a1|#feca57', '#ff9f43|#ffeaa7'], fx: 'fly' },
+    snow: { name: 'Xứ tuyết', emo: '🐧', who: 'chú cánh cụt', bg: ckBgSnow, crit: ckPeng, cat: CK_BEAR, kw: 12, area: [6, 94, 62, 95], home: 74, persp: true, cols: ['#e63946', '#f4a261', '#2a9d8f', '#457b9d', '#e9c46a', '#b56576'], fx: 'walk' }
+  };
+  var CK_LEN = { short: 4, mid: 7, long: 11 };
+  function ckRandScene(not) { var ks = Object.keys(CK_SC).filter(function (k) { return k !== not; }); return ks[rand(ks.length)]; }
+  function ckKey() { if (U.ckScene === 'mix') return CK.mixScene && CK_SC[CK.mixScene] ? CK.mixScene : (CK.mixScene = ckRandScene()); return CK_SC[U.ckScene] ? U.ckScene : 'meadow'; }
+  function ckBusy() { return !!(CK.run && P.busy); }
+  function ckAll() { return presentNames('wheelSrc'); }
+  function ckOnStage() { var pl = pool(); if (CK.res && pl.indexOf(CK.res.name) < 0 && ckAll().indexOf(CK.res.name) >= 0) pl = pl.concat([CK.res.name]); return pl; }
+  function ckQueue() { var k = srcKey('wheelSrc'), q = CK.q[k] || (CK.q[k] = []), all = ckAll(); for (var i = q.length - 1; i >= 0; i--) if (all.indexOf(q[i]) < 0) q.splice(i, 1); return q; }
+  function ckNext() { var pl = pool(), q = ckQueue(); for (var i = 0; i < q.length; i++) if (pl.indexOf(q[i]) >= 0) return q[i]; return ''; }
+  function ckLog() { var k = srcKey('wheelSrc'); return CK.log[k] || (CK.log[k] = []); }
+  // Tên trên bảng tên: lấy tên gọi (chữ cuối), trùng thì lấy hai chữ cuối
+  function ckShort(n, all) {
+    var w = String(n).trim().split(/\s+/); if (w.length < 2 || String(n).length <= 10) return n;
+    var last = w[w.length - 1].toLowerCase(), dup = all.some(function (x) { if (x === n) return false; var ww = String(x).trim().split(/\s+/); return ww[ww.length - 1].toLowerCase() === last; });
+    return dup ? w.slice(-2).join(' ') : w[w.length - 1];
+  }
+  function ckCw(n) { return n <= 12 ? 7.5 : Math.max(4.2, 7.5 * Math.sqrt(12 / n)); }
+  function ckScale(sc, y) { if (!sc.persp) return 1; var a = sc.area; return .82 + .3 * Math.max(0, Math.min(1, (y - a[2]) / (a[3] - a[2]))); }
+  var CKR = .625; // 1% chiều cao khung = 0.625% chiều rộng (khung 16:10)
+  function ckDist(a, b) { return Math.hypot(a.x - b.x, (a.y - b.y) * CKR); }
+  function ckClampP(sc, p) { var a = sc.area; p.x = Math.max(a[0], Math.min(a[1], p.x)); p.y = Math.max(a[2], Math.min(a[3], p.y)); return p; }
+  function ckRandPt(sc) { var a = sc.area; return { x: a[0] + Math.random() * (a[1] - a[0]), y: a[2] + Math.random() * (a[3] - a[2]) }; }
+  // Rải chỗ đứng: thử nhiều điểm, lấy điểm xa các bạn khác nhất
+  function ckPlace(list, names, key) {
+    var sc = CK_SC[key], placed = [];
+    names.forEach(function (n) { var p = CK.pos[n]; if (p && p.sc === key && list.indexOf(n) < 0) placed.push(p); });
+    var home = { x: 50, y: sc.home };
+    list.forEach(function (n) {
+      var best = null, bd = -1;
+      for (var i = 0; i < 28; i++) {
+        var c = ckRandPt(sc), d = ckDist(c, home) * .8;
+        placed.forEach(function (p) { d = Math.min(d, ckDist(c, p)); });
+        if (d > bd) { bd = d; best = c; }
+      }
+      var p = { x: best.x, y: best.y, tx: best.x, ty: best.y, sc: key, l: Math.random() < .5, wait: Math.random() * 2, sp: .8 + Math.random() * .5 };
+      CK.pos[n] = p; placed.push(p);
+    });
+  }
+  function ckLineUp(names, key) {
+    var sc = CK_SC[key], a = sc.area, n = names.length, cols = Math.max(1, Math.ceil(Math.sqrt(n * 2.2))), rows = Math.ceil(n / cols);
+    names.forEach(function (nm, i) {
+      var r = Math.floor(i / cols), c = i % cols, x = a[0] + 3 + (a[1] - a[0] - 6) * (cols === 1 ? .5 : c / (cols - 1)), y = a[2] + 4 + (a[3] - a[2] - 6) * (rows === 1 ? .5 : r / (rows - 1));
+      CK.pos[nm] = { x: x, y: y, tx: x, ty: y, sc: key, l: false, wait: 3 + Math.random() * 3, sp: .8 + Math.random() * .5 };
+    });
+  }
+  function ckColor(n, sc) { return sc.cols[ckHash(n) % sc.cols.length]; }
+  function ckPos(el, p, sc, z) {
+    el.style.left = p.x.toFixed(2) + '%'; el.style.top = p.y.toFixed(2) + '%';
+    el.style.zIndex = z || Math.round(p.y * 10); el.style.setProperty('--s', ckScale(sc, p.y).toFixed(3));
+  }
+  function ckBanner() {
+    if (!CK.res) return '';
+    return '<div class="ck-ban" data-act="ckBanClose"><div class="t">Bắt được rồi!</div><div class="who">' + esc(CK.res.name) + '</div><div class="s">Mời bạn lên bảng nhé</div></div>';
+  }
+  function ckMsg() {
+    var all = ckAll();
+    if (!all.length) return '<div class="ck-msg"><b>Chưa có tên nào</b><span>Chọn lớp hoặc nhập danh sách ở Bàn giáo viên.</span></div>';
+    if (!pool().length && !CK.res) return '<div class="ck-msg"><b>Đã bắt hết cả lớp</b><span>Bấm “Lượt mới” để chơi lại từ đầu.</span><button class="btn pri" data-act="ckReset">' + ic('refresh') + 'Lượt mới</button></div>';
+    return '';
+  }
+  function ckStartBtn() {
+    var pl = pool(), nx = ckNext();
+    return '<button class="ck-start" id="ckStart" data-act="ckGo"' + (P.busy || !pl.length ? ' disabled' : '') + '>' + (P.busy ? 'Đang bắt…' : CK.res ? 'Bắt tiếp nào!' : 'Bắt nào!') + (nx && CK.hide ? '<i class="ck-dot" title="Đã chọn trước"></i>' : '') + '</button>';
+  }
+  function catchView() {
+    var key = ckKey(), sc = CK_SC[key], m = U.pickMode;
+    var modes = '<div class="pick-modes">' + PICK_MODES.map(function (x) {
+      return '<button class="' + (m === x[0] ? 'on' : '') + '" data-act="pickMode" data-m="' + x[0] + '"' + (P.busy ? ' disabled' : '') + '>' + ic(x[1]) + x[2] + '</button>';
+    }).join('') + '</div>';
+    return '<div class="ck-wrap' + (CK.hide ? ' hide' : '') + '"><section class="card stage ck-stage" id="stage">' + modes +
+      '<div class="pick-stage"><p class="g-rule">Người bịt mắt xoay ba vòng rồi đi bắt. Bắt trúng ' + sc.who + ' của bạn nào, bạn đó lên bảng!</p>' +
+      '<div class="ck-scene ck-' + key + '" id="ckScene"><svg class="ck-bg" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">' + sc.bg() + '</svg>' +
+      '<div class="ck-field" id="ckField"></div><div class="ck-banner" id="ckBanner">' + ckBanner() + '</div>' + ckMsg() +
+      (CK.hide ? '<button class="ck-open" data-act="ckPanel" title="Mở lại Bàn giáo viên (phím H)">' + ic('eye') + '<span>Bàn giáo viên</span></button>' : '') + '</div>' +
+      '<div class="ck-go">' + ckStartBtn() + '<span class="hint">hoặc bấm <span class="kbd">Space</span></span></div></div></section>' +
+      '<section class="card ck-panel" id="ckPanel"' + (CK.hide ? ' hidden' : '') + '>' + ckPanel() + '</section></div>';
+  }
+  function ckPanel() {
+    var all = ckAll(), q = ckQueue(), pl = pool(), nx = ckNext(), log = ckLog(), cur = U.wheelSrc, dis = P.busy ? ' disabled' : '';
+    var h = '<div class="ck-ph"><span class="ck-badge">Bàn giáo viên</span><span class="ck-warn">Ẩn bàn này trước khi cả lớp nhìn</span></div>';
+    h += '<div class="ck-sec"><h3><b>1</b>Danh sách tên <small>(' + all.length + ')</small></h3><div class="ck-tools">' +
+      '<button class="btn sm" data-act="ckNum" title="Đổi thành danh sách số thứ tự 1, 2, 3…"' + dis + '>1, 2, 3…</button><button class="btn sm" data-act="ckShuf" title="Xáo chỗ đứng' + (cur ? '' : ' và thứ tự danh sách') + '"' + dis + '>Trộn</button>' +
+      '<button class="btn sm" data-act="ckAZ" title="Xếp theo A–Z"' + dis + '>A–Z</button>' + (cur ? '' : '<button class="btn sm" data-act="ckClear"' + dis + '>Xoá</button>') + '</div>' + namesBlock('wheelSrc') + '</div>';
+    h += '<div class="ck-sec"><h3><b>2</b>Ai bị bắt tiếp theo?' + (q.length ? '<button class="ck-x" data-act="ckQClear">Xoá</button>' : '') + '</h3>' +
+      '<p class="hint">Bấm chọn tên theo thứ tự muốn bắt. Bấm lần nữa để bỏ chọn. Không chọn ai thì máy bắt ngẫu nhiên, công bằng.</p>' +
+      (all.length ? '<div class="names ck-q">' + all.map(function (n) {
+        var i = q.indexOf(n), ok = pl.indexOf(n) >= 0;
+        return '<button class="name' + (i >= 0 ? ' win' : '') + (ok ? '' : ' off') + '" data-act="ckQ" data-n="' + esc(n) + '"' + (ok ? '' : ' disabled title="Đã bị bắt trong lượt này"') + '>' + (i >= 0 ? '<i>' + (i + 1) + '</i>' : '') + esc(n) + '</button>';
+      }).join('') + '</div>' : '') +
+      '<div class="ck-next">Lần bắt tới: <b>' + (nx ? esc(nx) : 'Ngẫu nhiên') + '</b></div></div>';
+    h += '<div class="ck-sec"><h3><b>3</b>Khung cảnh và tuỳ chọn</h3><div class="ck-scenes">' + Object.keys(CK_SC).map(function (k) {
+      return '<button class="' + (U.ckScene === k ? 'on' : '') + '" data-act="ckScene" data-v="' + k + '"' + dis + '><span>' + CK_SC[k].emo + '</span>' + CK_SC[k].name + '</button>';
+    }).join('') + '<button class="mix' + (U.ckScene === 'mix' ? ' on' : '') + '" data-act="ckScene" data-v="mix"' + dis + '><span>🎲</span>Bất ngờ</button></div>' +
+      '<p class="hint" style="margin-top:6px">“Bất ngờ”: mỗi lượt đổi sang một khung cảnh khác.</p>' +
+      '<label class="row" style="gap:6px;margin-top:10px"><input type="checkbox" data-bind="wheelRemove"' + (U.wheelRemove ? ' checked' : '') + dis + '> Bỏ tên đã bị bắt sau mỗi lượt</label>' +
+      '<div class="row ck-len"><span>Độ dài</span><div class="seg">' + [['short', 'Ngắn'], ['mid', 'Vừa'], ['long', 'Dài']].map(function (x) {
+        return '<button class="' + (U.ckLen === x[0] ? 'on' : '') + '" data-act="ckLen" data-v="' + x[0] + '"' + dis + '>' + x[1] + '</button>';
+      }).join('') + '</div></div>' +
+      '<details class="ck-keys"><summary>Chọn bí mật và phím tắt</summary><ul>' +
+      '<li><b>Chọn bí mật:</b> giữ phím Shift rồi bấm vào một bạn trên sân (điện thoại: giữ ngón tay lên bạn đó). Bạn đó sẽ bị bắt ở lượt tới. Khi bàn giáo viên đang ẩn, nút Bắt có một chấm nhỏ để cô biết đã chọn.</li>' +
+      '<li><span class="kbd">Space</span> bắt · <span class="kbd">H</span> ẩn/hiện bàn giáo viên · <span class="kbd">F</span> toàn màn hình · <span class="kbd">M</span> bật/tắt tiếng</li></ul></details></div>';
+    h += '<div class="ck-sec"><h3>Các lần bắt gần đây' + (log.length || calledOf().length ? '<button class="ck-x" data-act="ckReset"' + dis + '>Lượt mới</button>' : '') + '</h3>' +
+      (log.length ? '<ul class="picked">' + log.slice().reverse().slice(0, 30).map(function (x, i) {
+        var d = new Date(x.t); return '<li><span>' + (log.length - i) + '.</span><b style="flex:1">' + esc(x.n) + '</b><span>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></li>';
+      }).join('') + '</ul>' : '<p class="hint">Chưa bắt ai.</p>') + '</div>';
+    h += '<button class="btn ck-hide" data-act="ckPanel">' + ic('eyeOff') + 'Ẩn bàn &amp; cho lớp xem</button>';
+    return h;
+  }
+  function ckRefreshUI() {
+    var p = $('#ckPanel'); if (p && !CK.hide) p.innerHTML = ckPanel();
+    var g = $('#ckStart'); if (g) g.outerHTML = ckStartBtn();
+    var b = $('#ckBanner'); if (b) b.innerHTML = ckBanner();
+    $$('.ck-stage .pick-modes button').forEach(function (x) { x.disabled = !!P.busy; });
+  }
+  function catchMount() {
+    var f = $('#ckField'), scn = $('#ckScene'); if (!f || !scn) return;
+    var key = ckKey(), sc = CK_SC[key], names = ckOnStage(), all = ckAll();
+    var need = names.filter(function (n) { var p = CK.pos[n]; return !p || p.sc !== key; });
+    if (need.length) ckPlace(need, names, key);
+    scn.style.setProperty('--cw', ckCw(names.length).toFixed(2) + '%');
+    scn.style.setProperty('--kw', sc.kw + '%');
+    var h = names.map(function (n) {
+      var cl = CK.res && CK.res.name === n ? ' caught' : '';
+      return '<div class="ck-c ' + sc.fx + cl + '" data-n="' + esc(n) + '"><div class="ck-b' + (CK.pos[n].l ? ' l' : '') + '">' + sc.crit(ckColor(n, sc)) + '</div><span class="ck-tag">' + esc(ckShort(n, all)) + '</span><span class="ck-oh">!</span></div>';
+    }).join('');
+    var k = CK.catcher; if (!k || k.sc !== key) k = CK.catcher = { x: 50, y: sc.home, l: false, sc: key };
+    h += '<div class="ck-k" id="ckK"><div class="ck-b' + (k.l ? ' l' : '') + '">' + sc.cat + '</div></div>';
+    f.innerHTML = h;
+    CK.els = {}; $$('.ck-c', f).forEach(function (el) { CK.els[el.dataset.n] = el; ckPos(el, CK.pos[el.dataset.n], sc, CK.res && CK.res.name === el.dataset.n ? 2000 : 0); });
+    CK.kEl = $('#ckK', f); ckPos(CK.kEl, k, sc, Math.round(k.y * 10) + 1);
+    ckFont();
+    if (window.ResizeObserver) { if (CK.ro) CK.ro.disconnect(); CK.ro = new ResizeObserver(ckFont); CK.ro.observe(scn); }
+    ckLoop();
+  }
+  function ckFont() {
+    var scn = $('#ckScene'); if (!scn) return;
+    var w = scn.clientWidth, n = Object.keys(CK.els).length, k = Math.max(.72, ckCw(n) / 7.5);
+    scn.style.setProperty('--fs', Math.max(10, Math.min(30, w * .0165 * k)).toFixed(1) + 'px');
+  }
+  // Di chuyển p về (tx, ty) với tốc độ sp (% chiều rộng / giây); trả về true khi tới nơi
+  function ckMove(p, tx, ty, sp, dt) {
+    var dx = tx - p.x, dy = (ty - p.y) * CKR, d = Math.hypot(dx, dy);
+    if (d < .15) { p.x = tx; p.y = ty; return true; }
+    var s = Math.min(d, sp * dt); p.x += dx / d * s; p.y += dy / d * s / CKR;
+    if (Math.abs(dx) > .05) p.l = dx < 0;
+    return s >= d - 1e-6;
+  }
+  function ckSetCls(el, cls, on) { if (el && el.classList.contains(cls) !== on) el.classList.toggle(cls, on); }
+  function ckFace(el, p) { var b = el && el.firstChild; if (b && p._l !== p.l) { p._l = p.l; b.classList.toggle('l', !!p.l); } }
+  function ckLoop() {
+    if (CK.raf) return;
+    CK.last = performance.now();
+    var step = function (now) {
+      CK.raf = 0;
+      var f = $('#ckField');
+      if (!f || U.page !== 'tools' || U.toolTab !== 'picker' || U.pickMode !== 'catch') { ckAbort(); return; }
+      var dt = Math.min(.05, Math.max(0, (now - CK.last) / 1000)); CK.last = now;
+      ckStep(dt, now);
+      CK.raf = requestAnimationFrame(step);
+    };
+    CK.raf = requestAnimationFrame(step);
+  }
+  function ckAbort() { if (CK.run) { CK.run = null; P.busy = false; } if (CK.ro) { CK.ro.disconnect(); CK.ro = null; } }
+  function ckStep(dt, now) {
+    var key = ckKey(), sc = CK_SC[key], run = CK.run, k = CK.catcher, kEl = CK.kEl;
+    if (!k) return;
+    var t = run ? (now - run.t0) / 1000 : 0, moving = false;
+    if (run) {
+      if (t < 0) { // xoay ba vòng
+        ckSetCls(kEl, 'spin', true);
+        if (!run.c1 && t > -1.2) { run.c1 = 1; beep(523, .12, 0, .12); }
+        if (!run.c2 && t > -.8) { run.c2 = 1; beep(659, .12, 0, .12); }
+        if (!run.c3 && t > -.4) { run.c3 = 1; beep(784, .16, 0, .14); }
+      } else {
+        ckSetCls(kEl, 'spin', false);
+        if (run.phase < 2 && t >= run.dur * .68) {
+          run.phase = 2; var tp = CK.pos[run.target]; tp.frozen = true;
+          run.side = k.x <= tp.x ? 1 : -1;
+        }
+        if (run.phase < 2) {
+          run.phase = 1;
+          if (!run.wp || ckMove(k, run.wp.x, run.wp.y, run.ksp, dt) || now > run.wpUntil) {
+            var c, tries = 0; do { c = ckRandPt(sc); tries++; } while (tries < 8 && ckDist(c, k) < 18);
+            run.wp = c; run.wpUntil = now + 900 + Math.random() * 900; run.ksp = 13 + Math.random() * 7;
+          }
+          moving = true;
+          if (now - run.beepAt > 300) { run.beepAt = now; beep(260 + rand(60), .06, 0, .05); }
+        } else {
+          var p = CK.pos[run.target], off = sc.kw * .42, gx = p.x - run.side * off, gy = p.y + .6;
+          gx = Math.max(sc.area[0] - 2, Math.min(sc.area[1] + 2, gx));
+          var rem = Math.max(.04, run.dur - t), d = Math.hypot(gx - k.x, (gy - k.y) * CKR);
+          ckMove(k, gx, gy, Math.max(4, d / rem), dt); k.l = run.side < 0; moving = true;
+          if (now - run.beepAt > 170) { run.beepAt = now; beep(330 + (t / run.dur) * 500, .05, 0, .06); }
+          var tEl = CK.els[run.target]; if (tEl) ckSetCls(tEl, 'oh', run.dur - t < 1.1);
+          if (t >= run.dur) { ckPos(kEl, k, sc, Math.round(k.y * 10) + 1); ckFace(kEl, k); ckCatch(); return; }
+        }
+      }
+      ckSetCls(kEl, 'mv', moving);
+      ckFace(kEl, k); ckPos(kEl, k, sc, Math.round(k.y * 10) + 1);
+    }
+    var names = Object.keys(CK.els);
+    for (var i = 0; i < names.length; i++) {
+      var n = names[i], el = CK.els[n], p = CK.pos[n]; if (!p) continue;
+      if (p.frozen || (CK.res && CK.res.name === n)) { ckSetCls(el, 'mv', false); continue; }
+      var mv = false;
+      if (run && t > -1.3) {
+        var dk = ckDist(p, k);
+        if (dk < 17 && (!p.fleeAt || now > p.fleeAt)) {
+          var ax = p.x - k.x, ay = (p.y - k.y) * CKR, dd = Math.hypot(ax, ay) || 1;
+          var tgt = ckClampP(sc, { x: p.x + ax / dd * 24 + (Math.random() - .5) * 8, y: p.y + ay / dd * 24 / CKR + (Math.random() - .5) * 8 });
+          p.tx = tgt.x; p.ty = tgt.y; p.fleeAt = now + 450;
+        }
+        if (ckMove(p, p.tx, p.ty, 11 * p.sp, dt)) { var r = ckRandPt(sc); p.tx = r.x; p.ty = r.y; }
+        mv = true;
+      } else {
+        if (p.wait > 0) p.wait -= dt;
+        else if (ckMove(p, p.tx, p.ty, 2.6 * p.sp, dt)) {
+          p.wait = .8 + Math.random() * 2.8;
+          var q = ckClampP(sc, { x: p.x + (Math.random() - .5) * 18, y: p.y + (Math.random() - .5) * 22 }); p.tx = q.x; p.ty = q.y;
+        } else mv = true;
+      }
+      ckSetCls(el, 'mv', mv); ckFace(el, p); ckPos(el, p, sc);
+    }
+  }
+  function catchGo() {
+    if (P.busy) return;
+    var pl = pool();
+    if (!pl.length) { toast(ckAll().length ? 'Đã bắt hết lượt này. Bấm “Lượt mới” để chơi lại.' : 'Chưa có tên nào'); return; }
+    var q = ckQueue(), target = ckNext();
+    if (target) q.splice(q.indexOf(target), 1); else target = pl[rand(pl.length)];
+    if (U.ckScene === 'mix') CK.mixScene = ckRandScene(CK.mixScene);
+    CK.res = null;
+    Object.keys(CK.pos).forEach(function (n) { CK.pos[n].frozen = false; });
+    P.busy = true;
+    CK.run = { t0: performance.now() + 1500, dur: CK_LEN[U.ckLen] || 7, target: target, phase: 0, wp: null, wpUntil: 0, beepAt: 0, ksp: 15 };
+    refreshPicker();
+  }
+  function ckCatch() {
+    var run = CK.run, n = run.target; CK.run = null; P.busy = false;
+    var p = CK.pos[n]; if (p) p.frozen = false;
+    CK.res = { name: n };
+    var lg = ckLog(); lg.push({ n: n, t: Date.now() }); if (lg.length > 60) lg.shift();
+    var el = CK.els[n]; if (el) { el.classList.remove('oh', 'mv'); el.classList.add('caught'); el.style.zIndex = 2000; }
+    ckSetCls(CK.kEl, 'mv', false); ckSetCls(CK.kEl, 'grab', true);
+    setTimeout(function () { ckSetCls(CK.kEl, 'grab', false); }, 1200);
+    beep(220, .12, 0, .14); beep(440, .14, .09, .14);
+    markCalled(n);
+    ckRefreshUI();
+    if (needRender) setTimeout(function () { if (!P.busy && needRender && !typing()) renderPage(); }, 2500);
+  }
+  function ckTogglePanel() { CK.hide = !CK.hide; refreshPicker(); }
+  function ckSecret(n) {
+    if (!n || P.busy) return;
+    var q = ckQueue(), i = q.indexOf(n);
+    if (i === 0) q.shift(); else { if (i > 0) q.splice(i, 1); q.unshift(n); }
+    ckRefreshUI();
+  }
+  var KACT = {
+    ckGo: function () { catchGo(); },
+    ckPanel: ckTogglePanel,
+    ckBanClose: function () { CK.res = null; var b = $('#ckBanner'); if (b) b.innerHTML = ''; var e = $('.ck-c.caught'); if (e) e.classList.remove('caught'); if (U.wheelRemove) catchMount(); ckRefreshUI(); },
+    ckScene: function (el) { if (P.busy) return; U.ckScene = el.dataset.v; if (U.ckScene === 'mix') CK.mixScene = ckRandScene(CK.mixScene); saveUI(); refreshPicker(); },
+    ckLen: function (el) { if (P.busy) return; U.ckLen = el.dataset.v; saveUI(); ckRefreshUI(); },
+    ckQ: function (el) { if (P.busy) return; var q = ckQueue(), n = el.dataset.n, i = q.indexOf(n); if (i >= 0) q.splice(i, 1); else q.push(n); ckRefreshUI(); },
+    ckQClear: function () { CK.q[srcKey('wheelSrc')] = []; ckRefreshUI(); },
+    ckReset: function () { if (P.busy) return; var k = srcKey('wheelSrc'); P.called[k] = []; P.last[k] = ''; CK.log[k] = []; CK.res = null; refreshPicker(); },
+    ckShuf: function () {
+      if (P.busy) return;
+      if (!U.wheelSrc) { U.custom = shuffle(lines(U.custom)).join('\n'); saveUI(); }
+      var names = ckOnStage(); names.forEach(function (n) { delete CK.pos[n]; }); beep(600, .05, 0, .06); refreshPicker();
+    },
+    ckAZ: function () {
+      if (P.busy) return;
+      var cmp = function (a, b) { return a.localeCompare(b, 'vi'); };
+      if (!U.wheelSrc) { U.custom = lines(U.custom).sort(cmp).join('\n'); saveUI(); }
+      ckLineUp(ckOnStage().slice().sort(cmp), ckKey()); refreshPicker();
+    },
+    ckNum: function () {
+      if (P.busy) return;
+      var prev = { src: U.wheelSrc, custom: U.custom }, n = ckAll().length || 30, a = [];
+      for (var i = 1; i <= n; i++) a.push(String(i));
+      U.wheelSrc = ''; U.custom = a.join('\n'); saveUI(); refreshPicker();
+      toast('Đã đổi thành số thứ tự 1 – ' + n, function () { U.wheelSrc = prev.src; U.custom = prev.custom; saveUI(); refreshPicker(); });
+    },
+    ckClear: function () {
+      if (P.busy || U.wheelSrc) return;
+      var prev = U.custom; U.custom = ''; saveUI(); refreshPicker();
+      toast('Đã xoá danh sách', function () { U.custom = prev; saveUI(); refreshPicker(); });
+    }
+  };
+  // Chọn bí mật: Shift + bấm, hoặc giữ ngón tay lên một bạn trên sân
+  document.addEventListener('click', function (e) {
+    if (!e.shiftKey || U.pickMode !== 'catch') return;
+    var c = e.target.closest && e.target.closest('.ck-c'); if (!c) return;
+    e.preventDefault(); ckSecret(c.dataset.n);
+  });
+  document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' || U.pickMode !== 'catch') return;
+    var c = e.target.closest && e.target.closest('.ck-c'); if (!c) return;
+    var n = c.dataset.n; clearTimeout(CK.press);
+    CK.press = setTimeout(function () { CK.press = null; ckSecret(n); if (navigator.vibrate) navigator.vibrate(15); }, 550);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { document.addEventListener(ev, function () { if (CK.press) { clearTimeout(CK.press); CK.press = null; } }); });
+  document.addEventListener('contextmenu', function (e) { if (U.pickMode === 'catch' && e.target.closest && e.target.closest('.ck-scene')) e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    if (U.page !== 'tools' || U.toolTab !== 'picker' || U.pickMode !== 'catch' || $('.modal-bg')) return;
+    var t = e.target || {};
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); if (t.blur && t.tagName === 'BUTTON') t.blur(); catchGo(); }
+    else if (e.key === 'h' || e.key === 'H') ckTogglePanel();
+    else if (e.key === 'f' || e.key === 'F') ACT.fullscreen();
+    else if (e.key === 'm' || e.key === 'M') { U.sound = !U.sound; saveUI(); var sb = $('#top [data-act="sound"]'); if (sb) sb.innerHTML = ic(U.sound ? 'volume' : 'mute'); toast(U.sound ? 'Đã bật tiếng' : 'Đã tắt tiếng'); }
+  });
+
   /* ============================ Lớp học ============================ */
   var CACT = {}; // các hành động của phần lớp học (gộp vào ACT ở dưới)
   function inTimetable(name) { var tt = S.settings.timetable || {}; return Object.keys(tt).some(function (w) { return Object.keys(tt[w]).some(function (p) { return tt[w][p].cls === name; }); }); }
@@ -3422,6 +3874,7 @@
     feeNotice: 1, copyNotice: 1, sound: 1, fullscreen: 1, tToggle: 1, tReset: 1, tPreset: 1, tAdd: 1, tCustom: 1, absent: 1, clearAbsent: 1, gN: 1, makeGroups: 1, copyGroups: 1, spin: 1, pickMode: 1, drawPick: 1, drawN: 1, cardsShuffle: 1, installApp: 1, stuSort: 1,
     resetCalled: 1, flipCard: 1, mathNew: 1, mathPick: 1, mathRight: 1, mathWrong: 1, mathGiveUp: 1, stuNote: 1, undo: 1, colPick: 1, colTog: 1, colHide: 1, colShowAll: 1, colRecent: 1, pwEye: 1, useLocal: 1, useGuest: 1, askOk: 1, seg: 1 };
   Object.keys(GACT).forEach(function (k) { if (!ACT[k]) ACT[k] = GACT[k]; GUEST_OK[k] = 1; });
+  Object.keys(KACT).forEach(function (k) { if (!ACT[k]) ACT[k] = KACT[k]; GUEST_OK[k] = 1; });
   function copy(txt, msg) {
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast(msg); }).catch(function () {
       var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(msg); } catch (e) {} ta.remove();
@@ -3502,7 +3955,7 @@
       case 'mathOpt': P.math[el.dataset.k] = el.dataset.k === 'count' ? Number(el.value) : el.value; break;
       case 'custom': renderPage(); break;
       case 'groupLead': U.groupLead = el.checked; saveUI(); renderPage(); break;
-      case 'wheelRemove': U.wheelRemove = el.checked; saveUI(); break;
+      case 'wheelRemove': U.wheelRemove = el.checked; saveUI(); if (U.pickMode === 'catch' && U.page === 'tools') refreshPicker(); break;
       case 'setChk': S.settings[el.dataset.f] = el.checked; persist('settings'); break;
       case 'setNum': S.settings[el.dataset.f] = Math.max(0, +el.value || 0); persist('settings'); break;
       case 'per': S.settings.periods[+el.dataset.i][el.dataset.f] = el.value; persist('settings'); break;

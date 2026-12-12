@@ -806,3 +806,106 @@ td .sub-st { display: block; width: max-content; margin: 3px auto 0; }
 .note-pin { opacity: .45; }
 .note-pin.on { opacity: 1; color: #B7791F; }
 .note-card:hover .note-pin { opacity: 1; }
+
+/* ===== Bịt mắt bắt dê ===== */
+.ck-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+.ck-wrap.hide { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 960px) { .ck-wrap { grid-template-columns: minmax(0, 1fr); } }
+.ck-wrap > .card.stage { padding: 0; }
+.ck-scene { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; border: 3px solid #33302b; box-shadow: 0 6px 0 #33302b; background: #dcefff; user-select: none; -webkit-user-select: none; touch-action: manipulation; --cw: 7.5%; --kw: 11%; --fs: 16px; margin-bottom: 6px; }
+.ck-wrap.hide .ck-scene { width: min(100%, calc((100vh - 250px) * 1.6)); margin-left: auto; margin-right: auto; }
+.ck-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ck-field { position: absolute; inset: 0; }
+.ck-c, .ck-k { position: absolute; width: var(--cw); aspect-ratio: 1; transform: translate(-50%, -100%) scale(var(--s, 1)); transform-origin: 50% 100%; }
+.ck-k { width: var(--kw); pointer-events: none; }
+.ck-b { width: 100%; height: 100%; }
+.ck-b.l { transform: scaleX(-1); }
+.ck-b svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 100%; }
+.ck-tag { position: absolute; left: 50%; bottom: 88%; transform: translateX(-50%); white-space: nowrap; font: 700 var(--fs) / 1.15 var(--font); color: #33302b; background: #fff; border: 2px solid #33302b; border-radius: 99px; padding: .1em .55em; box-shadow: 0 2px 0 #33302b; pointer-events: none; }
+.ck-c.swim .ck-tag { bottom: 82%; }
+.ck-c.fly .ck-tag { bottom: 86%; }
+.ck-oh { position: absolute; left: 50%; bottom: 128%; transform: translateX(-50%) scale(0); font: 900 calc(var(--fs) * 1.5) / 1 var(--font); color: #e63946; transition: transform .2s; pointer-events: none; }
+.ck-c.oh .ck-oh { transform: translateX(-50%) scale(1); }
+.ck-c.oh .ck-b svg { animation: ckShake .18s infinite alternate; }
+.ck-c.walk.mv .ck-b svg { animation: ckWaddle .32s infinite alternate ease-in-out; }
+.ck-c.swim .ck-b svg { animation: ckSwim 1.6s infinite alternate ease-in-out; }
+.ck-c.swim.mv .ck-b svg { animation-duration: .5s; }
+.ck-c.fly .ck-wing { transform-origin: 50% 55%; animation: ckFlap .32s infinite alternate ease-in-out; }
+.ck-c.fly.mv .ck-wing { animation-duration: .14s; }
+.ck-c.fly .ck-b svg { animation: ckHover 1.2s infinite alternate ease-in-out; }
+.ck-c.caught { z-index: 2000 !important; }
+.ck-c.caught .ck-b svg { animation: ckJump .5s ease-in-out 4; }
+.ck-c.caught .ck-tag { background: #ffd45e; font-size: calc(var(--fs) * 1.45); }
+.ck-k.mv .ck-b svg { animation: ckWalk .26s infinite alternate ease-in-out; }
+.ck-k.spin .ck-b svg { animation: ckTurn .42s 3 linear; }
+.ck-k.grab .ck-b svg { animation: ckGrab .3s 3 alternate; }
+.ck-k .ck-tails, .ck-k .ck-spout { transform-box: fill-box; transform-origin: 100% 50%; animation: ckTail .5s infinite alternate ease-in-out; }
+.ck-k .ck-spout { transform-origin: 50% 100%; animation-duration: .9s; }
+@keyframes ckWaddle { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-6%); } }
+@keyframes ckSwim { from { transform: translateY(-3%) rotate(-3deg); } to { transform: translateY(3%) rotate(3deg); } }
+@keyframes ckFlap { from { transform: scaleX(1); } to { transform: scaleX(.45); } }
+@keyframes ckHover { from { transform: translateY(-4%); } to { transform: translateY(4%); } }
+@keyframes ckJump { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-28%) scale(1.15); } }
+@keyframes ckShake { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+@keyframes ckWalk { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(-4%); } }
+@keyframes ckTurn { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+@keyframes ckGrab { from { transform: scale(1); } to { transform: scale(1.1) rotate(4deg); } }
+@keyframes ckTail { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+.ck-bg .ck-drift { animation: ckDrift 9s infinite alternate ease-in-out; }
+.ck-bg .ck-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ckSway 2.6s infinite alternate ease-in-out; }
+.ck-bg .ck-sway.d2 { animation-duration: 3.1s; } .ck-bg .ck-sway.d3 { animation-duration: 2.2s; }
+.ck-bg .ck-bub { animation: ckRise 6s infinite linear; }
+.ck-bg .ck-flake { animation: ckFall 8s infinite linear; }
+@keyframes ckDrift { from { transform: translateX(-4px); } to { transform: translateX(6px); } }
+@keyframes ckSway { from { transform: skewX(-7deg); } to { transform: skewX(7deg); } }
+@keyframes ckRise { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(-78px); opacity: 0; } }
+@keyframes ckFall { 0% { transform: translate(0, 0); } 100% { transform: translate(6px, 112px); } }
+@media (prefers-reduced-motion: reduce) { .ck-bg * { animation: none !important; } }
+.ck-banner { position: absolute; left: 0; right: 0; top: 4%; display: flex; justify-content: center; pointer-events: none; z-index: 3000; }
+.ck-ban { pointer-events: auto; cursor: pointer; text-align: center; background: #fff; border: 3px solid #33302b; border-radius: 20px; box-shadow: 0 5px 0 #33302b; padding: .5em 1.6em .6em; font-size: var(--fs); animation: ckPop .45s cubic-bezier(.2, 1.6, .4, 1); }
+.ck-ban .t { font-weight: 700; color: #e63946; letter-spacing: .02em; }
+.ck-ban .who { font-size: 2.6em; font-weight: 700; color: #33302b; line-height: 1.15; }
+.ck-ban .s { color: #6b6257; font-size: .85em; }
+@keyframes ckPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.ck-msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; background: rgb(255 255 255 / .72); z-index: 3001; padding: 20px; font-size: 15px; }
+.ck-msg b { font-size: 20px; }
+.ck-open { position: absolute; top: 10px; right: 10px; z-index: 3002; display: inline-flex; align-items: center; gap: 6px; border: 2px solid #33302b; background: rgb(255 255 255 / .85); border-radius: 99px; padding: 5px 12px; font-weight: 700; font-size: 13px; color: #33302b; opacity: .55; }
+.ck-open:hover { opacity: 1; }
+.ck-go { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
+.ck-start { position: relative; font: 700 clamp(22px, 2.6vw, 34px) / 1.1 var(--font); color: #33302b; background: #ffd45e; border: 3px solid #33302b; border-radius: 99px; padding: .45em 1.6em; box-shadow: 0 5px 0 #33302b; transition: transform .08s, box-shadow .08s; }
+.ck-start:hover:not(:disabled) { background: #ffcd3c; }
+.ck-start:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #33302b; }
+.ck-start:disabled { opacity: .6; cursor: default; }
+.ck-dot { position: absolute; right: 14px; bottom: 9px; width: 5px; height: 5px; border-radius: 50%; background: rgb(51 48 43 / .35); }
+.ck-panel { padding: 16px 18px 18px; }
+.ck-ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.ck-badge { background: #ffd45e; border: 2px solid #33302b; border-radius: 6px; padding: 3px 10px; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; transform: rotate(-2deg); color: #33302b; }
+.ck-warn { color: #c0392b; font-size: 12px; font-weight: 700; }
+.ck-sec { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+.ck-sec h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; }
+.ck-sec h3 > b { width: 24px; height: 24px; border-radius: 50%; background: rgb(var(--p-900)); color: #fff; display: grid; place-items: center; font-size: 13px; flex-shrink: 0; }
+.ck-sec h3 small { color: var(--muted); font-weight: 400; font-size: 13px; }
+.ck-x { margin-left: auto; border: 0; background: none; color: #c0392b; font-weight: 700; font-size: 12.5px; text-decoration: underline; padding: 2px 4px; }
+.ck-x:disabled { opacity: .5; }
+.ck-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.ck-tools + .lbl { margin-top: 10px; }
+.ck-q { margin-top: 8px; max-height: 190px; overflow-y: auto; }
+.ck-q .name { cursor: pointer; font-size: 13px; padding: 5px 11px; display: inline-flex; align-items: center; gap: 5px; }
+.ck-q .name i { font-style: normal; background: #fff; color: rgb(var(--t-700)); border-radius: 99px; min-width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.ck-next { margin-top: 10px; padding: 9px 12px; border: 2px dashed var(--line); border-radius: 12px; background: rgb(var(--p-50)); font-size: 13.5px; }
+.ck-next b { font-size: 16px; }
+.ck-scenes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ck-scenes button { border: 2px solid #33302b; background: #fff; border-radius: 99px; padding: 5px 12px; font-weight: 700; font-size: 13px; display: inline-flex; gap: 5px; align-items: center; color: #33302b; }
+.ck-scenes button.on { background: #33302b; color: #fff; }
+.ck-scenes button.mix:not(.on) { background: #fff3c4; }
+.ck-len { margin-top: 10px; gap: 10px; }
+.ck-len > span { font-weight: 700; font-size: 13px; }
+.ck-keys { margin-top: 12px; font-size: 12.5px; }
+.ck-keys summary { cursor: pointer; font-weight: 700; color: rgb(var(--p-800)); }
+.ck-keys ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
+.ck-hide { width: 100%; justify-content: center; margin-top: 14px; background: #c0392b; color: #fff; border-color: #a93226; font-weight: 700; padding: 10px; }
+.ck-hide:hover { background: #a93226; }
+.ck-stage:fullscreen .pick-modes, .ck-stage:fullscreen .g-rule { display: none; }
+.ck-stage:fullscreen .ck-scene { width: min(100%, calc((100vh - 18vh) * 1.6)); margin: 0 auto; }
+.ck-stage:fullscreen .ck-go { margin-top: 2.4vh; }
+@media (max-width: 560px) { .ck-go .hint { display: none; } .ck-scene { border-width: 2px; box-shadow: 0 3px 0 #33302b; } .ck-tag { border-width: 1.5px; } }
