@@ -929,7 +929,8 @@ td .sub-st { display: block; width: max-content; margin: 3px auto 0; }
 .ck-c.bloom.lit .ck-tag { background: #fff3a0; }
 .ck-c.float .ck-tag { bottom: 40%; box-shadow: none; }
 .ck-c.float .ck-b svg { animation: ckHover 2.2s infinite alternate ease-in-out; }
-.ck-c.float.pop { animation: ckBurst .32s ease-out forwards; pointer-events: none; }
+.ck-c.float.burst { animation: ckBurst .32s ease-out forwards; pointer-events: none; }
+.ck-c.gone { visibility: hidden; pointer-events: none; }
 .ck-c.float.caught { transform: translate(-50%, -100%) scale(1.8); transition: transform .6s cubic-bezier(.2, 1.5, .4, 1); }
 .ck-c.float.caught .ck-b svg { animation: ckHover 1.2s infinite alternate ease-in-out; }
 .ck-c.float.caught .ck-tag { font-size: calc(var(--fs) * 1.1); }

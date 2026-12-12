@@ -2383,6 +2383,7 @@
     scn.style.setProperty('--kw', sc.kw + '%');
     var h = names.map(function (n) {
       var cl = CK.res && CK.res.name === n ? ' caught' + (CK.res.sc === key && CK.res.carry ? ' carried' : '') : '';
+      if (!cl && CK.pos[n] && CK.pos[n].popped) cl = ' gone';
       return '<div class="ck-c ' + sc.fx + cl + '" data-n="' + esc(n) + '"><div class="ck-b' + (CK.pos[n].l ? ' l' : '') + '">' + ckCritSvg(n, sc) + '</div><span class="ck-tag">' + esc(ckShort(n, all)) + '</span><span class="ck-oh">!</span></div>';
     }).join('');
     var k = CK.catcher; if (!k || k.sc !== key) k = CK.catcher = { x: 50, y: sc.home, l: false, sc: key, hx: 50 };
@@ -2593,7 +2594,7 @@
       }
       while (run.pi < run.pops.length && run.pops[run.pi].t <= t) {
         var o = run.pops[run.pi++], el = CK.els[o.n]; if (CK.pos[o.n]) CK.pos[o.n].popped = true;
-        if (el) { el.classList.add('pop'); }
+        if (el) { el.classList.add('burst'); }
         beep(650 + rand(500), .04, 0, .07);
       }
       ckSetCls(CK.els[run.target], 'oh', run.dur - t < 1.1);
@@ -2674,7 +2675,7 @@
   var KACT = {
     ckGo: function () { catchGo(); },
     ckPanel: ckTogglePanel,
-    ckBanClose: function () { CK.res = null; var b = $('#ckBanner'); if (b) b.innerHTML = ''; if (P.busy) return; Object.keys(CK.pos).forEach(function (n) { var p = CK.pos[n]; if (CK_SC[p.sc]) { ckClampP(CK_SC[p.sc], p); p.tx = p.x; p.ty = p.y; } }); catchMount(); ckRefreshUI(); },
+    ckBanClose: function () { CK.res = null; var b = $('#ckBanner'); if (b) b.innerHTML = ''; if (P.busy) return; Object.keys(CK.pos).forEach(function (n) { var p = CK.pos[n]; p.popped = false; if (CK_SC[p.sc]) { ckClampP(CK_SC[p.sc], p); p.tx = p.x; p.ty = p.y; } }); catchMount(); ckRefreshUI(); },
     ckScene: function (el) { if (P.busy) return; U.ckScene = el.dataset.v; if (U.ckScene === 'mix') CK.mixScene = ckRandScene(CK.mixScene); CK.res = null; saveUI(); refreshPicker(); },
     ckLen: function (el) { if (P.busy) return; U.ckLen = el.dataset.v; saveUI(); ckRefreshUI(); },
     ckQ: function (el) { if (P.busy) return; var q = ckQueue(), n = el.dataset.n, i = q.indexOf(n); if (i >= 0) q.splice(i, 1); else q.push(n); ckRefreshUI(); },
