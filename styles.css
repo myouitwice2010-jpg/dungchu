@@ -776,3 +776,33 @@ td .sub-st { display: block; width: max-content; margin: 3px auto 0; }
 .si-dup td { opacity: .5; }
 .si-note { max-width: 260px; white-space: normal; }
 .danger-t { color: #DB2777; }
+
+/* ===== Ẩn / hiện cột ===== */
+.col-tools { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.legend .col-tools .btn { font-size: 12px; }
+.pop.pop-cols { width: 280px; }
+.col-list { max-height: min(52vh, 380px); overflow-y: auto; overscroll-behavior: contain; }
+.col-i { align-items: center; }
+.col-i b { display: block; font-size: 13px; }
+.col-i i { display: block; font-style: normal; font-weight: 400; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-i > .ic { color: rgb(var(--p-500)); }
+.col-i.off { color: var(--muted); }
+.col-i.off b { text-decoration: line-through; font-weight: 600; }
+.col-i.off > .ic { color: var(--muted); }
+.col-ck { flex: 0 0 18px; height: 18px; border-radius: 6px; border: 1.5px solid rgb(var(--p-300)); display: grid; place-items: center; font-size: 12px; color: #fff; }
+.col-i:not(.off) .col-ck { background: rgb(var(--p-500)); border-color: rgb(var(--p-500)); }
+.tbl th .xh { position: absolute; top: 6px; left: 4px; border: 0; background: none; color: var(--muted); padding: 2px; border-radius: 6px; opacity: .55; }
+.tbl th .xh:hover { opacity: 1; background: rgb(var(--p-100)); color: rgb(var(--p-700)); }
+
+/* ===== Ghi chú bài dạy ===== */
+.note-bar { align-items: center; }
+.note-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+.note-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px 14px; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.note-card:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -18px rgb(var(--p-900) / .35); }
+.note-card.pin { border-color: #FDE68A; background: #FFFCEF; }
+.note-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.note-t { font-weight: 700; font-size: 14.5px; color: rgb(var(--p-900)); margin-bottom: 4px; }
+.note-b { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); white-space: pre-wrap; word-break: break-word; }
+.note-pin { opacity: .45; }
+.note-pin.on { opacity: 1; color: #B7791F; }
+.note-card:hover .note-pin { opacity: 1; }
