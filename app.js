@@ -1966,7 +1966,7 @@
   PICK_MODES.push(['catch', 'blind', 'Bịt mắt bắt dê']);
   if (!U.ckScene) U.ckScene = 'meadow';
   if (!U.ckLen) U.ckLen = 'mid';
-  var CK = { q: {}, pos: {}, log: {}, hide: false, res: null, run: null, raf: 0, last: 0, els: {}, kEl: null, catcher: null, mixScene: '', ro: null, press: null };
+  var CK = { q: {}, pos: {}, log: {}, hide: false, res: null, run: null, raf: 0, last: 0, els: {}, kEl: null, catcher: null, mixScene: '', ro: null, press: null, ord: {}, bob: null, dark: null, cw: 7.5 };
   var CKO = '#33302b';
   // Số giả ngẫu nhiên cố định để hình nền lần nào vẽ cũng giống nhau
   function ckSeed(s) { return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -2092,14 +2092,158 @@
     ckArms(55, 63, '#fbfbf8', '#fbfbf8') + '<path d="M33 46c11 5 25 5 36 0v6c-11 5-25 5-36 0Z" fill="#2a9d8f" stroke-width="2.6"/><path d="M40 51l-3 13 6 1 3-12" fill="#2a9d8f" stroke-width="2.6"/>' +
     '<circle cx="38" cy="16" r="5.5" fill="#fbfbf8"/><circle cx="62" cy="15" r="5.5" fill="#fbfbf8"/><circle cx="50" cy="28" r="17" fill="#fbfbf8"/><ellipse cx="63" cy="36" rx="9" ry="6.5" fill="#fff" stroke-width="2.6"/><ellipse cx="69" cy="33" rx="3" ry="2.2" fill="' + CKO + '" stroke="none"/>' +
     ckBand(21, '#e63946') + '<path d="M60 41q4 2 7-1" fill="none" stroke-width="2.2"/>');
+  // ---- Các kiểu bắt khác: hình nền ----
+  function ckBgYard() {
+    var rnd = ckSeed(83), h = '<rect width="160" height="100" fill="#dff3ff"/>' + ckCloud(52, 6, .9) + ckCloud(104, 12, 1.1) + ckCloud(140, 4, .7);
+    h += '<path d="M0 44C24 36 44 40 64 45S110 36 132 42 152 40 160 42V58H0Z" fill="#bfe0a6" stroke="' + CKO + '" stroke-width=".5"/>';
+    var bb = ''; for (var i = 0; i < 7; i++) { var bx = 4 + i * 3.2 + rnd() * 1.5, top = 14 + rnd() * 12; bb += '<path d="M' + bx.toFixed(1) + ' 58V' + top.toFixed(1) + '" stroke="' + CKO + '" stroke-width="2.1"/><path d="M' + bx.toFixed(1) + ' 58V' + top.toFixed(1) + '" stroke="#8cc63f" stroke-width="1.3"/>'; for (var y = top + 4; y < 52; y += 7) bb += '<path d="M' + bx.toFixed(1) + ' ' + y.toFixed(1) + 'h1.2" stroke="' + CKO + '" stroke-width=".4"/>'; }
+    var lv = ''; for (i = 0; i < 16; i++) { var lx = 2 + rnd() * 24, ly = 12 + rnd() * 26, d = rnd() < .5 ? -1 : 1; lv += '<path d="M' + lx.toFixed(1) + ' ' + ly.toFixed(1) + 'q' + (4 * d) + ' -2 ' + (8 * d) + ' 1q' + (-4 * d) + ' 2 ' + (-8 * d) + ' -1z"/>'; }
+    h += bb + '<g fill="#7cc474" stroke="' + CKO + '" stroke-width=".35">' + lv + '</g>';
+    h += '<path d="M124 56V40h24v16Z" fill="#d9a066" stroke="' + CKO + '" stroke-width=".5"/><path d="M120 41 136 30 152 41Z" fill="#b5651d" stroke="' + CKO + '" stroke-width=".5" stroke-linejoin="round"/><path d="M128 44h16M128 48h16M128 52h16" stroke="#b07a46" stroke-width=".5"/><path d="M133 56v-7a3 3 0 0 1 6 0v7Z" fill="#5c3b1e" stroke="' + CKO + '" stroke-width=".4"/><path d="M130 58l12-8" stroke="#9e7048" stroke-width="1"/>';
+    var fen = ''; for (var x = 0; x < 160; x += 4) fen += 'M' + x + ' 48l4 9M' + (x + 4) + ' 48l-4 9';
+    h += '<path d="' + fen + '" stroke="#c89b6d" stroke-width=".7"/><path d="M0 48H160M0 57H160" stroke="#9e7048" stroke-width="1.1"/>';
+    h += '<path d="M0 56C40 54 80 58 120 55S150 55 160 57V100H0Z" fill="#f1dfb0" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += ckDots(rnd, 60, 60, 98, ['#e0b45c', '#d9c08a', '#fff4d6'], .6) + ckTufts(rnd, 16, 60, 98, '#a5b86a');
+    h += '<ellipse cx="148" cy="80" rx="9" ry="3" fill="#cfd8dc" stroke="' + CKO + '" stroke-width=".4"/><path d="M141 79.5h14" stroke="#90caf9" stroke-width="1.2"/>';
+    return h;
+  }
+  function ckBgPond() {
+    var rnd = ckSeed(97), h = '<rect width="160" height="100" fill="#e3f4ff"/>' + ckSun(22, 10) + ckCloud(70, 4, .8) + ckCloud(120, 8, 1);
+    h += '<path d="M0 26C30 18 60 27 90 22S140 18 160 24V35H0Z" fill="#9ed08a" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<g stroke="' + CKO + '" stroke-width=".5"><path d="M134 28V14" stroke-width="1.6"/><circle cx="134" cy="12" r="6" fill="#6fb35f"/><circle cx="128" cy="15" r="4.5" fill="#7cc474"/><circle cx="140" cy="16" r="4.5" fill="#7cc474"/></g>';
+    h += '<rect y="33" width="160" height="67" fill="#86d0c4"/><rect y="62" width="160" height="38" fill="#74c0b5"/><rect y="84" width="160" height="16" fill="#66b0a6"/>';
+    var w = 'M0 33'; for (var x = 0; x < 160; x += 8) w += 'q2 -1.4 4 0t4 0';
+    h += '<path d="' + w + '" fill="none" stroke="#fff" stroke-width=".8"/>';
+    h += '<g fill="none" stroke="#fff" stroke-width=".4" opacity=".6">'; for (var i = 0; i < 9; i++) { var rx = 10 + rnd() * 140, ry = 44 + rnd() * 50; h += '<path d="M' + rx.toFixed(1) + ' ' + ry.toFixed(1) + 'h5M' + (rx + 2).toFixed(1) + ' ' + (ry + 1.5).toFixed(1) + 'h4"/>'; } h += '</g>';
+    var pads = [[30, 34.5, 6], [52, 35, 4], [104, 34.5, 5.5], [146, 35, 4.5]];
+    pads.forEach(function (p) { h += '<path d="M' + p[0] + ' ' + p[1] + 'm-' + p[2] + ' 0a' + p[2] + ' ' + (p[2] * .32).toFixed(2) + ' 0 1 0 ' + (p[2] * 2) + ' 0L' + p[0] + ' ' + p[1] + 'Z" fill="#5fae5a" stroke="' + CKO + '" stroke-width=".4"/>'; });
+    h += '<g stroke="' + CKO + '" stroke-width=".35"><path d="M30 33l-1.6-2.6 1.6.8 1.6-.8Z" fill="#ff9fc0"/><path d="M104 33l-1.6-2.6 1.6.8 1.6-.8Z" fill="#fff"/></g>';
+    var rd = ''; for (i = 0; i < 8; i++) { var gx = (i < 4 ? 2 + i * 2.4 : 148 + (i - 4) * 2.6), top = 18 + rnd() * 8; rd += '<path d="M' + gx.toFixed(1) + ' 44V' + top.toFixed(1) + '" stroke="' + CKO + '" stroke-width="1.5"/><path d="M' + gx.toFixed(1) + ' 44V' + top.toFixed(1) + '" stroke="#6b9e3c" stroke-width=".8"/><rect x="' + (gx - .9).toFixed(1) + '" y="' + top.toFixed(1) + '" width="1.8" height="5" rx=".9" fill="#8a5a2b" stroke="' + CKO + '" stroke-width=".35"/>'; }
+    h += '<g class="ck-sway">' + rd + '</g>';
+    h += '<ellipse cx="40" cy="97" rx="10" ry="4" fill="#8fa3a8" stroke="' + CKO + '" stroke-width=".4"/><ellipse cx="120" cy="98" rx="14" ry="5" fill="#9fb1b5" stroke="' + CKO + '" stroke-width=".4"/>';
+    h += '<g fill="none" stroke="#fff" stroke-width=".45">';
+    for (i = 0; i < 10; i++) h += '<circle class="ck-bub" style="animation-delay:-' + (rnd() * 6).toFixed(1) + 's" cx="' + (6 + rnd() * 148).toFixed(1) + '" cy="' + (92 + rnd() * 6).toFixed(1) + '" r="' + (.5 + rnd() * .7).toFixed(1) + '"/>';
+    return h + '</g>';
+  }
+  function ckBgBee() {
+    var rnd = ckSeed(41), h = '<rect width="160" height="100" fill="#fff6d8"/>' + ckSun(146, 12) + ckCloud(80, 5, .9);
+    h += '<path d="M0 30C26 22 50 28 78 26S130 18 160 25V40H0Z" fill="#b9dd96" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<path d="M0 6C14 8 26 7 40 4" fill="none" stroke="' + CKO + '" stroke-width="3"/><path d="M0 6C14 8 26 7 40 4" fill="none" stroke="#9a6a45" stroke-width="2"/>';
+    h += '<g class="ck-sway d3"><path d="M22 7v3" stroke="' + CKO + '" stroke-width=".7"/><g fill="#f4b942" stroke="' + CKO + '" stroke-width=".5"><ellipse cx="22" cy="12" rx="5" ry="2.6"/><ellipse cx="22" cy="16" rx="6.5" ry="2.8"/><ellipse cx="22" cy="20" rx="6" ry="2.8"/><ellipse cx="22" cy="23.6" rx="4" ry="2.2"/></g><circle cx="22" cy="18.5" r="1.3" fill="' + CKO + '"/></g>';
+    h += '<path d="M0 36C40 32 80 37 120 34S150 34 160 35V100H0Z" fill="#d3edb3" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += ckTufts(rnd, 60, 40, 99, '#7fb069') + ckDots(rnd, 30, 40, 99, ['#ffffff', '#ffd45e'], .6);
+    return h;
+  }
+  function ckBgBubble() {
+    var rnd = ckSeed(17), h = '<rect width="160" height="100" fill="#d8f1ff"/>';
+    var rc = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa'];
+    rc.forEach(function (c, i) { var r = 74 - i * 4; h += '<path d="M' + (80 - r) + ' 96A' + r + ' ' + r + ' 0 0 1 ' + (80 + r) + ' 96" fill="none" stroke="' + c + '" stroke-width="4" opacity=".55"/>'; });
+    h += ckCloud(6, 74, 1.3) + ckCloud(130, 76, 1.2) + ckCloud(30, 8, .8) + ckCloud(112, 14, .9);
+    h += '<path d="M0 92C40 89 80 93 120 90S150 90 160 91V100H0Z" fill="#9bd47f" stroke="' + CKO + '" stroke-width=".5"/>' + ckTufts(rnd, 26, 93, 99, '#5f9e4a');
+    h += '<g stroke="' + CKO + '" stroke-width=".5"><path d="M148 92V78" stroke-width="1.4"/><circle cx="148" cy="77" r="3.4" fill="none" stroke-width="1.2"/><circle cx="148" cy="77" r="3.4" fill="#fff" fill-opacity=".4" stroke="#ff8fab" stroke-width=".6"/></g>';
+    return h;
+  }
+  function ckBgBarn() {
+    var rnd = ckSeed(61), h = '<rect width="160" height="100" fill="#e8c08a"/>', pl = '';
+    for (var x = 8; x < 160; x += 9) pl += 'M' + x + ' 0V40';
+    h += '<path d="' + pl + '" stroke="#c9975e" stroke-width=".7"/><rect width="160" height="5" fill="#a8703f" stroke="' + CKO + '" stroke-width=".5"/>';
+    h += '<rect x="108" y="10" width="30" height="20" fill="#cdeeff" stroke="' + CKO + '" stroke-width=".7"/>' + ckSun(130, 16).replace('r="6.5"', 'r="3.5"') + '<path d="M123 10v20M108 20h30" stroke="#a8703f" stroke-width="1.4"/><rect x="108" y="10" width="30" height="20" fill="none" stroke="#a8703f" stroke-width="1.6"/>';
+    h += '<path d="M24 5v9" stroke="' + CKO + '" stroke-width=".5"/><path d="M20 14h8l-1 7h-6Z" fill="#f4b942" stroke="' + CKO + '" stroke-width=".5"/><circle cx="24" cy="18" r="1.4" fill="#fff3b0"/>';
+    h += '<path d="M0 38C40 35 80 40 120 37S150 37 160 38V100H0Z" fill="#f3d98b" stroke="' + CKO + '" stroke-width=".5"/>';
+    var st = ''; for (var i = 0; i < 70; i++) { var sx = rnd() * 156, sy = 42 + rnd() * 56, a = (rnd() - .5) * 3; st += 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + 'l3 ' + a.toFixed(1); }
+    h += '<path d="' + st + '" stroke="#d7b55a" stroke-width=".5" stroke-linecap="round"/>';
+    h += '<g stroke="' + CKO + '" stroke-width=".5"><rect x="-2" y="26" width="20" height="14" rx="2" fill="#e9c46a"/><path d="M0 31h16M0 35h16" stroke="#c9a227"/><rect x="144" y="28" width="18" height="12" rx="2" fill="#e9c46a"/><path d="M146 32h14M146 36h14" stroke="#c9a227"/></g>';
+    return h;
+  }
+  function ckBgRoom() {
+    var rnd = ckSeed(23), h = '<rect width="160" height="100" fill="#9aa8e0"/>';
+    var wp = ''; for (var i = 0; i < 30; i++) wp += '<circle cx="' + (rnd() * 160).toFixed(1) + '" cy="' + (rnd() * 58).toFixed(1) + '" r=".7"/>';
+    h += '<g fill="#b8c3ef">' + wp + '</g>';
+    h += '<rect x="10" y="8" width="28" height="22" fill="#1d2550" stroke="' + CKO + '" stroke-width=".7"/><circle cx="30" cy="15" r="4" fill="#fff6cf"/><circle cx="28.4" cy="14" r="3.4" fill="#1d2550"/><g fill="#fff6cf"><circle cx="15" cy="13" r=".6"/><circle cx="20" cy="22" r=".5"/><circle cx="34" cy="25" r=".6"/></g><path d="M24 8v22M10 19h28" stroke="#f4f1e8" stroke-width="1.2"/>';
+    h += '<path d="M6 6h8c-1 10 0 18 2 27H6Z" fill="#ff8fab" stroke="' + CKO + '" stroke-width=".5"/><path d="M42 6h-8c1 10 0 18-2 27h10Z" fill="#ff8fab" stroke="' + CKO + '" stroke-width=".5"/><path d="M4 6h40" stroke="#9e7048" stroke-width="1.3"/>';
+    h += '<rect x="58" y="12" width="20" height="14" fill="#fff" stroke="' + CKO + '" stroke-width=".5"/><path d="M60 24l5-6 4 4 3-3 4 5Z" fill="#7cc474"/><circle cx="73" cy="16" r="1.6" fill="#ffd45e"/>';
+    h += '<rect x="122" y="18" width="30" height="46" fill="#c9915a" stroke="' + CKO + '" stroke-width=".6"/><path d="M137 18v46" stroke="' + CKO + '" stroke-width=".5"/><circle cx="135" cy="42" r=".9" fill="' + CKO + '"/><circle cx="139" cy="42" r=".9" fill="' + CKO + '"/>';
+    h += '<path d="M0 58H160V100H0Z" fill="#c9a27a" stroke="' + CKO + '" stroke-width=".5"/>';
+    var fl = ''; for (var y = 66; y < 100; y += 8) fl += 'M0 ' + y + 'H160'; h += '<path d="' + fl + '" stroke="#b38a62" stroke-width=".4"/>';
+    h += '<ellipse cx="80" cy="82" rx="46" ry="11" fill="#f2b5d4" stroke="' + CKO + '" stroke-width=".5"/><ellipse cx="80" cy="82" rx="38" ry="8" fill="none" stroke="#fff" stroke-width=".6"/>';
+    h += '<g stroke="' + CKO + '" stroke-width=".5"><rect x="64" y="48" width="56" height="12" fill="#8d6e63"/><rect x="66" y="40" width="54" height="12" rx="2" fill="#4dabf7"/><rect x="66" y="38" width="12" height="6" rx="2" fill="#fff"/><rect x="118" y="34" width="4" height="26" fill="#8d6e63"/></g>';
+    h += '<g stroke="' + CKO + '" stroke-width=".5"><rect x="8" y="50" width="22" height="12" fill="#ffd45e"/><path d="M8 54h22" stroke="#f08c00"/><circle cx="14" cy="48" r="3" fill="#c68b59"/><circle cx="11.8" cy="45.6" r="1.1" fill="#c68b59"/><circle cx="16.2" cy="45.6" r="1.1" fill="#c68b59"/><circle cx="24" cy="48" r="2.6" fill="#e63946"/></g>';
+    return h;
+  }
+  // ---- Các kiểu bắt khác: nhân vật ----
+  function ckChick(c) {
+    return ckSvg('<path d="M42 84v12M56 84v12M38 96h8M52 96h8" fill="none" stroke="#f08c00" stroke-width="3"/><path d="M22 58 9 50 13 66Z" fill="' + c + '"/><ellipse cx="46" cy="66" rx="27" ry="21" fill="' + c + '"/>' +
+      '<circle cx="66" cy="42" r="15" fill="' + c + '"/><path d="M62 28q1-8 6-9M66 29q4-6 9-5" fill="none" stroke-width="2.4"/><path d="M80 40 93 44 80 49Z" fill="#f6a13a" stroke-width="2.4"/>' +
+      '<circle cx="71" cy="38" r="2.6" fill="' + CKO + '" stroke="none"/><circle cx="73" cy="47" r="2.4" fill="#f4a3b5" stroke="none"/><path d="M30 62q12 15 27 2" fill="none" stroke-width="2.6"/>');
+  }
+  var CK_HAWK = ckSvg('<path d="M40 76 32 94 48 88 56 95 58 78Z" fill="#7a4b2e"/><ellipse cx="50" cy="60" rx="19" ry="23" fill="#a86b45"/><ellipse cx="53" cy="66" rx="10" ry="13" fill="#f3e2c7" stroke-width="2.4"/>' +
+    '<g class="ck-wing"><path d="M44 52C30 26 10 22 0 30c10 2 14 8 18 14-6-1-10 0-14 3 10 2 18 6 26 13Z" fill="#8d5a3b"/><path d="M58 52C72 26 92 22 100 30c-10 2-14 8-18 14 6-1 10 0 14 3-10 2-18 6-26 13Z" fill="#8d5a3b"/></g>' +
+    '<circle cx="62" cy="36" r="12" fill="#f3e2c7"/><path d="M71 31c7 0 10 5 7 11-2-3-5-4-8-4Z" fill="#ffc533" stroke-width="2.4"/><path d="M57 28l11 3" fill="none" stroke-width="2.8"/><circle cx="65" cy="34" r="2.4" fill="' + CKO + '" stroke="none"/>' +
+    '<path d="M45 80v9m0 0-4 4m4-4 3 4M57 80v9m0 0-4 4m4-4 3 4" fill="none" stroke="#e0a100" stroke-width="3"/>');
+  var CK_HOOK = ckSvg('<path d="M50 0V58" fill="none" stroke-width="3"/><ellipse cx="50" cy="56" rx="7" ry="9" fill="#5c6370"/><path d="M50 64v16c0 13 20 13 20 0v-7" fill="none" stroke="#7d8590" stroke-width="7"/><path d="M70 72l-5 5" stroke="#7d8590" stroke-width="5"/>');
+  var CK_BOB = ckSvg('<path d="M50 4V20" fill="none" stroke-width="5"/><path d="M28 50a22 22 0 0 1 44 0Z" fill="#e63946"/><path d="M28 50a22 22 0 0 0 44 0Z" fill="#fff"/><path d="M50 72V92" fill="none" stroke-width="5"/>');
+  function ckFlower(c) {
+    var pe = ''; for (var i = 0; i < 6; i++) pe += '<ellipse cx="50" cy="19" rx="9.5" ry="13" transform="rotate(' + (i * 60) + ' 50 33)"/>';
+    return ckSvg('<path d="M50 100V44" fill="none" stroke="#3f8f4f" stroke-width="6"/><path d="M50 82q-18-2-22-14 16-2 22 10ZM50 70q18-2 22-14-16-2-22 10Z" fill="#6cc08b" stroke-width="2.4"/>' +
+      '<g class="ck-head"><g fill="' + c + '">' + pe + '</g><circle cx="50" cy="33" r="9" fill="#ffd45e"/><path d="M46 31h.1M54 31h.1" stroke-width="4"/><path d="M46 36q4 3 8 0" fill="none" stroke-width="2.2"/></g>');
+  }
+  var CK_BEE = ckSvg('<path d="M18 66 6 69 18 73Z" fill="' + CKO + '"/><ellipse cx="48" cy="66" rx="30" ry="21" fill="#ffd45e"/><path d="M38 47q-6 19 0 38M54 46q-6 21 0 41" fill="none" stroke-width="7"/>' +
+    '<circle cx="79" cy="60" r="12" fill="#ffd45e"/><circle cx="83" cy="57" r="3" fill="' + CKO + '" stroke="none"/><path d="M80 66q4 3 8-1" fill="none" stroke-width="2.2"/><path d="M76 49q2-12 8-14M82 50q6-10 12-10" fill="none" stroke-width="2.4"/>' +
+    '<g class="ck-wing"><ellipse cx="42" cy="36" rx="11" ry="17" fill="#e8f6ff" transform="rotate(-20 42 40)"/><ellipse cx="57" cy="35" rx="10" ry="15" fill="#e8f6ff" transform="rotate(16 57 40)"/></g>');
+  function ckBubble(c) {
+    return ckSvg('<circle cx="50" cy="52" r="45" fill="' + c + '" fill-opacity=".22" stroke="' + c + '" stroke-width="3.6"/><path d="M22 40a31 31 0 0 1 20-20" fill="none" stroke="#fff" stroke-width="7"/><circle cx="73" cy="76" r="4.5" fill="#fff" stroke="none"/>');
+  }
+  function ckNest(front) {
+    return front ? '<path d="M10 78c4 14 76 14 80 0" fill="#c8954f"/><path d="M18 84l12-3M34 89l14-4M54 89l12-5M70 85l11-3" fill="none" stroke="#8a5a2b" stroke-width="2"/>' : '<ellipse cx="50" cy="78" rx="40" ry="10" fill="#a87436"/>';
+  }
+  function ckEgg(c) {
+    return ckSvg(ckNest(0) + '<g class="ck-egg"><ellipse cx="50" cy="54" rx="22" ry="28" fill="' + c + '"/><circle cx="42" cy="46" r="2.6" fill="#d9b48f" stroke="none"/><circle cx="56" cy="60" r="2" fill="#d9b48f" stroke="none"/><circle cx="58" cy="42" r="1.6" fill="#d9b48f" stroke="none"/></g>' + ckNest(1));
+  }
+  function ckHatched(c) {
+    return ckSvg(ckNest(0) + '<path d="M29 62c0 24 42 24 42 0l-7 4-7-5-7 5-7-5-7 5Z" fill="' + c + '"/><circle cx="50" cy="48" r="19" fill="#ffd45e"/><circle cx="43" cy="47" r="2.6" fill="' + CKO + '" stroke="none"/><circle cx="57" cy="47" r="2.6" fill="' + CKO + '" stroke="none"/><path d="M46 53h8l-4 5Z" fill="#f6a13a" stroke-width="2.2"/>' +
+      '<g class="ck-cap"><path d="M32 30c0-20 36-20 36 0l-6-4-6 5-6-5-6 5Z" fill="' + c + '"/></g>' + ckNest(1));
+  }
+  var CK_HEN = ckSvg('<path d="M40 80v14M54 80v14M36 95h8M50 95h8" fill="none" stroke="#f08c00" stroke-width="3.4"/><path d="M22 54 8 34 16 50 6 44 18 64Z" fill="#fbfbf8"/><ellipse cx="45" cy="60" rx="27" ry="22" fill="#fbfbf8"/>' +
+    '<path d="M28 58q14 16 30 2" fill="none" stroke-width="2.6"/><path d="M60 50 66 28 80 32 74 54Z" fill="#fbfbf8" stroke="none"/><circle cx="72" cy="30" r="13" fill="#fbfbf8"/><path d="M63 19q1-9 6-5 2-8 7-2 5-5 6 3-9 2-19 4Z" fill="#e63946" stroke-width="2.4"/>' +
+    '<path d="M84 29 95 33 84 37Z" fill="#f6a13a" stroke-width="2.4"/><path d="M82 39q2 8-3 9-3-4-1-8Z" fill="#e63946" stroke-width="2.2"/><circle cx="76" cy="27" r="2.5" fill="' + CKO + '" stroke="none"/>');
+  function ckKid(c) {
+    var c2 = c.split('|'), hair = c2[0], shirt = c2[1] || '#7aa6d8';
+    return ckSvg('<path d="M20 100c0-24 60-24 60 0Z" fill="' + shirt + '"/><circle cx="50" cy="54" r="24" fill="#f6cfa8"/><path d="M26 52c-2-32 50-34 48 0-8-11-22-13-30-7-6-4-14-1-18 7Z" fill="' + hair + '"/>' +
+      '<g class="ck-eyes"><circle cx="42" cy="57" r="3.2" fill="' + CKO + '" stroke="none"/><circle cx="58" cy="57" r="3.2" fill="' + CKO + '" stroke="none"/></g><circle cx="50" cy="68" r="3" fill="#c0392b" stroke-width="2"/><circle cx="36" cy="64" r="3" fill="#f4a3b5" stroke="none"/><circle cx="64" cy="64" r="3" fill="#f4a3b5" stroke="none"/>');
+  }
+  // Mỗi khung cảnh có một kiểu bắt (kind): chase = bịt mắt đi bắt; còn lại là các kiểu bắt khác
   var CK_SC = {
-    meadow: { name: 'Đồi cỏ', emo: '🐐', who: 'chú dê', bg: ckBgMeadow, crit: ckGoat, cat: CK_KID, kw: 11, area: [6, 94, 62, 95], home: 74, persp: true, cols: ['#ffffff', '#f4e6cc', '#dcd6cc', '#d9b48f', '#b08a6e', '#9a9a9a'], fx: 'walk' },
-    sea: { name: 'Đáy biển', emo: '🐟', who: 'chú cá', bg: ckBgSea, crit: ckFish, cat: CK_WHALE, kw: 15, area: [7, 93, 26, 88], home: 52, persp: false, cols: ['#ff9f43', '#feca57', '#ff6b81', '#48dbfb', '#1dd1a1', '#a29bfe', '#f8a5c2'], fx: 'swim' },
-    garden: { name: 'Vườn hoa', emo: '🦋', who: 'cô bướm', bg: ckBgGarden, crit: ckFly, cat: CK_CAT, kw: 11, area: [6, 94, 36, 90], home: 70, persp: false, cols: ['#ff9ff3|#feca57', '#54a0ff|#9be7ff', '#ff6b6b|#ffd166', '#a29bfe|#fbc4ab', '#1dd1a1|#feca57', '#ff9f43|#ffeaa7'], fx: 'fly' },
-    snow: { name: 'Xứ tuyết', emo: '🐧', who: 'chú cánh cụt', bg: ckBgSnow, crit: ckPeng, cat: CK_BEAR, kw: 12, area: [6, 94, 62, 95], home: 74, persp: true, cols: ['#e63946', '#f4a261', '#2a9d8f', '#457b9d', '#e9c46a', '#b56576'], fx: 'walk' }
+    meadow: { kind: 'chase', name: 'Đồi cỏ', emo: '🐐', who: 'chú dê', bg: ckBgMeadow, crit: ckGoat, cat: CK_KID, kw: 11, area: [6, 94, 62, 95], home: 74, persp: true, cols: ['#ffffff', '#f4e6cc', '#dcd6cc', '#d9b48f', '#b08a6e', '#9a9a9a'], fx: 'walk' },
+    sea: { kind: 'chase', name: 'Đáy biển', emo: '🐟', who: 'chú cá', bg: ckBgSea, crit: ckFish, cat: CK_WHALE, kw: 15, area: [7, 93, 26, 88], home: 52, persp: false, cols: ['#ff9f43', '#feca57', '#ff6b81', '#48dbfb', '#1dd1a1', '#a29bfe', '#f8a5c2'], fx: 'swim' },
+    garden: { kind: 'chase', name: 'Vườn hoa', emo: '🦋', who: 'cô bướm', bg: ckBgGarden, crit: ckFly, cat: CK_CAT, kw: 11, area: [6, 94, 36, 90], home: 70, persp: false, cols: ['#ff9ff3|#feca57', '#54a0ff|#9be7ff', '#ff6b6b|#ffd166', '#a29bfe|#fbc4ab', '#1dd1a1|#feca57', '#ff9f43|#ffeaa7'], fx: 'fly' },
+    snow: { kind: 'chase', name: 'Xứ tuyết', emo: '🐧', who: 'chú cánh cụt', bg: ckBgSnow, crit: ckPeng, cat: CK_BEAR, kw: 12, area: [6, 94, 62, 95], home: 74, persp: true, cols: ['#e63946', '#f4a261', '#2a9d8f', '#457b9d', '#e9c46a', '#b56576'], fx: 'walk' },
+    hawk: { kind: 'swoop', name: 'Diều hâu bắt gà', emo: '🦅', bg: ckBgYard, crit: ckChick, cat: CK_HAWK, kw: 15, area: [6, 94, 62, 95], home: 22, persp: true, pre: .9,
+      cols: ['#ffd45e', '#ffe07a', '#f6c453', '#fff1b8', '#ffcf70', '#f4e2b8'], fx: 'walk',
+      rule: 'Diều hâu lượn vòng trên trời rồi bất ngờ sà xuống. Gà con của bạn nào bị quắp, bạn đó lên bảng!', go: 'Diều hâu ơi!', got: 'Diều hâu quắp được' },
+    hook: { kind: 'hook', name: 'Câu cá', emo: '🎣', bg: ckBgPond, crit: ckFish, cat: CK_HOOK, kw: 4.5, area: [8, 92, 46, 94], home: 54, surf: 33, persp: false, pre: .5,
+      cols: ['#ff7f50', '#ffffff', '#ffb347', '#ff6b6b', '#ffe066', '#ff9f43'], fx: 'swim',
+      rule: 'Lưỡi câu thả xuống ao, cá bơi lại rỉa mồi rồi bỏ đi. Cá của bạn nào cắn câu, bạn đó lên bảng!', go: 'Thả câu!', got: 'Câu được rồi!' },
+    bee: { kind: 'hop', grid: true, name: 'Ong tìm mật', emo: '🐝', bg: ckBgBee, crit: ckFlower, cat: CK_BEE, kw: 6.5, area: [8, 92, 36, 97], home: 20, persp: false, pre: .3, big: 1.25,
+      cols: ['#ff8fab', '#ffb4a2', '#a29bfe', '#74c0fc', '#ffa94d', '#f783ac', '#ffffff'], fx: 'bloom',
+      rule: 'Chú ong bay từ hoa này sang hoa khác, chậm dần rồi đậu lại. Ong đậu vào hoa của bạn nào, bạn đó lên bảng!', go: 'Bay đi ong ơi!', got: 'Ong đậu vào hoa của' },
+    bubble: { kind: 'pop', name: 'Bong bóng', emo: '🌈', bg: ckBgBubble, crit: ckBubble, cat: '', kw: 0, area: [8, 92, 22, 86], home: 50, persp: false, pre: .3, big: 1.45,
+      cols: ['#4dabf7', '#9775fa', '#f783ac', '#20c997', '#ffa94d', '#3bc9db'], fx: 'float',
+      rule: 'Gió thổi, bong bóng vỡ dần từng quả. Quả còn lại cuối cùng mang tên bạn nào, bạn đó lên bảng!', go: 'Thổi gió!', got: 'Còn lại bong bóng của' },
+    egg: { kind: 'hatch', grid: true, name: 'Trứng nở', emo: '🐣', bg: ckBgBarn, crit: ckEgg, cat: CK_HEN, kw: 11, area: [8, 92, 46, 97], home: 40, persp: false, pre: .5, big: 1.3,
+      cols: ['#fff8ec', '#f6e7d0', '#efd9bd', '#fffdf7', '#e9d6c0'], fx: 'egg',
+      rule: 'Gà mẹ đi quanh các ổ, trứng nào cũng rung rinh. Trứng của bạn nào nở ra gà con, bạn đó lên bảng!', go: 'Trứng ơi nở đi!', got: 'Trứng nở rồi!' },
+    seek: { kind: 'seek', name: 'Trốn tìm', emo: '🔦', bg: ckBgRoom, crit: ckKid, cat: '', kw: 0, area: [7, 93, 34, 96], home: 60, persp: true, pre: .4, still: true, big: 1.1,
+      cols: ['#3b2a20|#7aa6d8', '#1f1b18|#ff8fab', '#5a3825|#69db7c', '#7a4a2a|#ffd45e', '#2d2a4a|#ffa94d', '#3b2a20|#b197fc', '#1f1b18|#4dabf7'], fx: 'peek',
+      rule: 'Phòng tối om, cả lớp đang trốn. Đèn pin rọi khắp nơi rồi dừng lại. Đèn soi trúng bạn nào, bạn đó lên bảng!', go: 'Bật đèn pin!', got: 'Tìm thấy rồi!' }
   };
+  Object.keys(CK_SC).forEach(function (k) { CK_SC[k].key = k; });
   var CK_LEN = { short: 4, mid: 7, long: 11 };
-  function ckRandScene(not) { var ks = Object.keys(CK_SC).filter(function (k) { return k !== not; }); return ks[rand(ks.length)]; }
+  function ckKinds() { var o = []; Object.keys(CK_SC).forEach(function (k) { if (o.indexOf(CK_SC[k].kind) < 0) o.push(CK_SC[k].kind); }); return o; }
+  // Bất ngờ: đổi sang một kiểu bắt khác (kiểu bịt mắt thì chọn một khung cảnh bất kỳ)
+  function ckRandScene(not) {
+    var nk = not && CK_SC[not] ? CK_SC[not].kind : '', ks = ckKinds().filter(function (k) { return k !== nk; }), kind = ks[rand(ks.length)];
+    var sc = Object.keys(CK_SC).filter(function (k) { return CK_SC[k].kind === kind; }); return sc[rand(sc.length)];
+  }
   function ckKey() { if (U.ckScene === 'mix') return CK.mixScene && CK_SC[CK.mixScene] ? CK.mixScene : (CK.mixScene = ckRandScene()); return CK_SC[U.ckScene] ? U.ckScene : 'meadow'; }
   function ckBusy() { return !!(CK.run && P.busy); }
   function ckAll() { return presentNames('wheelSrc'); }
@@ -2113,7 +2257,7 @@
     var last = w[w.length - 1].toLowerCase(), dup = all.some(function (x) { if (x === n) return false; var ww = String(x).trim().split(/\s+/); return ww[ww.length - 1].toLowerCase() === last; });
     return dup ? w.slice(-2).join(' ') : w[w.length - 1];
   }
-  function ckCw(n) { return n <= 12 ? 7.5 : Math.max(4.2, 7.5 * Math.sqrt(12 / n)); }
+  function ckCw(n, sc) { var w = n <= 12 ? 7.5 : Math.max(4.2, 7.5 * Math.sqrt(12 / n)); return w * (sc && sc.big || 1); }
   function ckScale(sc, y) { if (!sc.persp) return 1; var a = sc.area; return .82 + .3 * Math.max(0, Math.min(1, (y - a[2]) / (a[3] - a[2]))); }
   var CKR = .625; // 1% chiều cao khung = 0.625% chiều rộng (khung 16:10)
   function ckDist(a, b) { return Math.hypot(a.x - b.x, (a.y - b.y) * CKR); }
@@ -2127,12 +2271,24 @@
     list.forEach(function (n) {
       var best = null, bd = -1;
       for (var i = 0; i < 28; i++) {
-        var c = ckRandPt(sc), d = ckDist(c, home) * .8;
+        var c = ckRandPt(sc), d = sc.kind === 'chase' ? ckDist(c, home) * .8 : 99;
         placed.forEach(function (p) { d = Math.min(d, ckDist(c, p)); });
         if (d > bd) { bd = d; best = c; }
       }
       var p = { x: best.x, y: best.y, tx: best.x, ty: best.y, sc: key, l: Math.random() < .5, wait: Math.random() * 2, sp: .8 + Math.random() * .5 };
       CK.pos[n] = p; placed.push(p);
+    });
+  }
+  // Xếp thành hàng lệch nhau (hoa, ổ trứng); thứ tự theo CK.ord (Trộn: ngẫu nhiên, A–Z: theo tên)
+  function ckGrid(names, key) {
+    var sc = CK_SC[key], a = sc.area, n = names.length; if (!n) return;
+    names.forEach(function (nm) { if (CK.ord[nm] == null) CK.ord[nm] = Math.random(); });
+    var list = names.slice().sort(function (x, y) { return CK.ord[x] - CK.ord[y]; });
+    var cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 2.4)))), rows = Math.ceil(n / cols), cw = (a[1] - a[0]) / cols, rh = (a[3] - a[2]) / rows;
+    list.forEach(function (nm, i) {
+      var r = Math.floor(i / cols), c = i % cols, inRow = r === rows - 1 ? n - r * cols : cols, off = (cols - inRow) * cw / 2;
+      var j = ckHash(nm + key), x = a[0] + off + cw * (c + .5) + (r % 2 ? cw * .18 : -cw * .18) + ((j % 7) - 3) * cw * .03, y = a[2] + rh * (r + 1) - ((j >> 3) % 5) * rh * .04;
+      CK.pos[nm] = { x: x, y: y, tx: x, ty: y, sc: key, l: false, wait: 0, sp: 1, grid: n };
     });
   }
   function ckLineUp(names, key) {
@@ -2149,7 +2305,8 @@
   }
   function ckBanner() {
     if (!CK.res) return '';
-    return '<div class="ck-ban" data-act="ckBanClose"><div class="t">Bắt được rồi!</div><div class="who">' + esc(CK.res.name) + '</div><div class="s">Mời bạn lên bảng nhé</div></div>';
+    var sc = CK_SC[CK.res.sc] || CK_SC.meadow;
+    return '<div class="ck-ban" data-act="ckBanClose"><div class="t">' + (sc.got || 'Bắt được rồi!') + '</div><div class="who">' + esc(CK.res.name) + '</div><div class="s">Mời bạn lên bảng nhé</div></div>';
   }
   function ckMsg() {
     var all = ckAll();
@@ -2158,22 +2315,24 @@
     return '';
   }
   function ckStartBtn() {
-    var pl = pool(), nx = ckNext();
-    return '<button class="ck-start" id="ckStart" data-act="ckGo"' + (P.busy || !pl.length ? ' disabled' : '') + '>' + (P.busy ? 'Đang bắt…' : CK.res ? 'Bắt tiếp nào!' : 'Bắt nào!') + (nx && CK.hide ? '<i class="ck-dot" title="Đã chọn trước"></i>' : '') + '</button>';
+    var pl = pool(), nx = ckNext(), sc = CK_SC[ckKey()];
+    return '<button class="ck-start" id="ckStart" data-act="ckGo"' + (P.busy || !pl.length ? ' disabled' : '') + '>' + (P.busy ? 'Đang bắt…' : sc.go ? sc.go : CK.res ? 'Bắt tiếp nào!' : 'Bắt nào!') + (nx && CK.hide ? '<i class="ck-dot" title="Đã chọn trước"></i>' : '') + '</button>';
   }
+  function ckRule(sc) { return sc.rule || 'Người bịt mắt xoay ba vòng rồi đi bắt. Bắt trúng ' + sc.who + ' của bạn nào, bạn đó lên bảng!'; }
   function catchView() {
     var key = ckKey(), sc = CK_SC[key], m = U.pickMode;
     var modes = '<div class="pick-modes">' + PICK_MODES.map(function (x) {
       return '<button class="' + (m === x[0] ? 'on' : '') + '" data-act="pickMode" data-m="' + x[0] + '"' + (P.busy ? ' disabled' : '') + '>' + ic(x[1]) + x[2] + '</button>';
     }).join('') + '</div>';
     return '<div class="ck-wrap' + (CK.hide ? ' hide' : '') + '"><section class="card stage ck-stage" id="stage">' + modes +
-      '<div class="pick-stage"><p class="g-rule">Người bịt mắt xoay ba vòng rồi đi bắt. Bắt trúng ' + sc.who + ' của bạn nào, bạn đó lên bảng!</p>' +
-      '<div class="ck-scene ck-' + key + '" id="ckScene"><svg class="ck-bg" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">' + sc.bg() + '</svg>' +
-      '<div class="ck-field" id="ckField"></div><div class="ck-banner" id="ckBanner">' + ckBanner() + '</div>' + ckMsg() +
+      '<div class="pick-stage"><p class="g-rule" id="ckRule">' + ckRule(sc) + '</p>' +
+      '<div class="ck-scene ck-' + key + ' k-' + sc.kind + '" id="ckScene"><svg class="ck-bg" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">' + sc.bg() + '</svg>' +
+      '<div class="ck-field" id="ckField"></div>' + (sc.kind === 'seek' ? '<div class="ck-dark" id="ckDark"></div>' : '') + '<div class="ck-banner" id="ckBanner">' + ckBanner() + '</div>' + ckMsg() +
       (CK.hide ? '<button class="ck-open" data-act="ckPanel" title="Mở lại Bàn giáo viên (phím H)">' + ic('eye') + '<span>Bàn giáo viên</span></button>' : '') + '</div>' +
       '<div class="ck-go">' + ckStartBtn() + '<span class="hint">hoặc bấm <span class="kbd">Space</span></span></div></div></section>' +
       '<section class="card ck-panel" id="ckPanel"' + (CK.hide ? ' hidden' : '') + '>' + ckPanel() + '</section></div>';
   }
+  function ckChip(k, dis) { return '<button class="' + (U.ckScene === k ? 'on' : '') + '" data-act="ckScene" data-v="' + k + '"' + dis + '><span>' + CK_SC[k].emo + '</span>' + CK_SC[k].name + '</button>'; }
   function ckPanel() {
     var all = ckAll(), q = ckQueue(), pl = pool(), nx = ckNext(), log = ckLog(), cur = U.wheelSrc, dis = P.busy ? ' disabled' : '';
     var h = '<div class="ck-ph"><span class="ck-badge">Bàn giáo viên</span><span class="ck-warn">Ẩn bàn này trước khi cả lớp nhìn</span></div>';
@@ -2187,16 +2346,17 @@
         return '<button class="name' + (i >= 0 ? ' win' : '') + (ok ? '' : ' off') + '" data-act="ckQ" data-n="' + esc(n) + '"' + (ok ? '' : ' disabled title="Đã bị bắt trong lượt này"') + '>' + (i >= 0 ? '<i>' + (i + 1) + '</i>' : '') + esc(n) + '</button>';
       }).join('') + '</div>' : '') +
       '<div class="ck-next">Lần bắt tới: <b>' + (nx ? esc(nx) : 'Ngẫu nhiên') + '</b></div></div>';
-    h += '<div class="ck-sec"><h3><b>3</b>Khung cảnh và tuỳ chọn</h3><div class="ck-scenes">' + Object.keys(CK_SC).map(function (k) {
-      return '<button class="' + (U.ckScene === k ? 'on' : '') + '" data-act="ckScene" data-v="' + k + '"' + dis + '><span>' + CK_SC[k].emo + '</span>' + CK_SC[k].name + '</button>';
-    }).join('') + '<button class="mix' + (U.ckScene === 'mix' ? ' on' : '') + '" data-act="ckScene" data-v="mix"' + dis + '><span>🎲</span>Bất ngờ</button></div>' +
-      '<p class="hint" style="margin-top:6px">“Bất ngờ”: mỗi lượt đổi sang một khung cảnh khác.</p>' +
+    var chase = Object.keys(CK_SC).filter(function (k) { return CK_SC[k].kind === 'chase'; }), other = Object.keys(CK_SC).filter(function (k) { return CK_SC[k].kind !== 'chase'; });
+    h += '<div class="ck-sec"><h3><b>3</b>Kiểu bắt và tuỳ chọn</h3>' +
+      '<div class="ck-grp"><div class="ck-gt">Bịt mắt đi bắt</div><div class="ck-scenes">' + chase.map(function (k) { return ckChip(k, dis); }).join('') + '</div></div>' +
+      '<div class="ck-grp alt"><div class="ck-gt">Kiểu bắt khác</div><div class="ck-scenes">' + other.map(function (k) { return ckChip(k, dis); }).join('') + '</div></div>' +
+      '<div class="ck-grp"><div class="ck-scenes"><button class="mix' + (U.ckScene === 'mix' ? ' on' : '') + '" data-act="ckScene" data-v="mix"' + dis + '><span>🎲</span>Bất ngờ</button><span class="hint">Mỗi lượt đổi sang một kiểu bắt khác</span></div></div>' +
       '<label class="row" style="gap:6px;margin-top:10px"><input type="checkbox" data-bind="wheelRemove"' + (U.wheelRemove ? ' checked' : '') + dis + '> Bỏ tên đã bị bắt sau mỗi lượt</label>' +
       '<div class="row ck-len"><span>Độ dài</span><div class="seg">' + [['short', 'Ngắn'], ['mid', 'Vừa'], ['long', 'Dài']].map(function (x) {
         return '<button class="' + (U.ckLen === x[0] ? 'on' : '') + '" data-act="ckLen" data-v="' + x[0] + '"' + dis + '>' + x[1] + '</button>';
       }).join('') + '</div></div>' +
       '<details class="ck-keys"><summary>Chọn bí mật và phím tắt</summary><ul>' +
-      '<li><b>Chọn bí mật:</b> giữ phím Shift rồi bấm vào một bạn trên sân (điện thoại: giữ ngón tay lên bạn đó). Bạn đó sẽ bị bắt ở lượt tới. Khi bàn giáo viên đang ẩn, nút Bắt có một chấm nhỏ để cô biết đã chọn.</li>' +
+      '<li><b>Chọn bí mật:</b> giữ phím Shift rồi bấm vào một bạn trong khung (điện thoại: giữ ngón tay lên bạn đó). Bạn đó sẽ bị bắt ở lượt tới. Khi bàn giáo viên đang ẩn, nút Bắt có một chấm nhỏ để cô biết đã chọn.</li>' +
       '<li><span class="kbd">Space</span> bắt · <span class="kbd">H</span> ẩn/hiện bàn giáo viên · <span class="kbd">F</span> toàn màn hình · <span class="kbd">M</span> bật/tắt tiếng</li></ul></details></div>';
     h += '<div class="ck-sec"><h3>Các lần bắt gần đây' + (log.length || calledOf().length ? '<button class="ck-x" data-act="ckReset"' + dis + '>Lượt mới</button>' : '') + '</h3>' +
       (log.length ? '<ul class="picked">' + log.slice().reverse().slice(0, 30).map(function (x, i) {
@@ -2211,26 +2371,34 @@
     var b = $('#ckBanner'); if (b) b.innerHTML = ckBanner();
     $$('.ck-stage .pick-modes button').forEach(function (x) { x.disabled = !!P.busy; });
   }
+  function ckCritSvg(n, sc) { var c = ckColor(n, sc); return sc.kind === 'hatch' && CK.res && CK.res.name === n && CK.res.sc === sc.key ? ckHatched(c) : sc.crit(c); }
   function catchMount() {
     var f = $('#ckField'), scn = $('#ckScene'); if (!f || !scn) return;
     var key = ckKey(), sc = CK_SC[key], names = ckOnStage(), all = ckAll();
-    var need = names.filter(function (n) { var p = CK.pos[n]; return !p || p.sc !== key; });
-    if (need.length) ckPlace(need, names, key);
-    scn.style.setProperty('--cw', ckCw(names.length).toFixed(2) + '%');
+    sc.key = key;
+    if (sc.grid) { if (names.some(function (n) { var p = CK.pos[n]; return !p || p.sc !== key || p.grid !== names.length; })) ckGrid(names, key); }
+    else { var need = names.filter(function (n) { var p = CK.pos[n]; return !p || p.sc !== key; }); if (need.length) ckPlace(need, names, key); }
+    CK.cw = ckCw(names.length, sc);
+    scn.style.setProperty('--cw', CK.cw.toFixed(2) + '%');
     scn.style.setProperty('--kw', sc.kw + '%');
     var h = names.map(function (n) {
-      var cl = CK.res && CK.res.name === n ? ' caught' : '';
-      return '<div class="ck-c ' + sc.fx + cl + '" data-n="' + esc(n) + '"><div class="ck-b' + (CK.pos[n].l ? ' l' : '') + '">' + sc.crit(ckColor(n, sc)) + '</div><span class="ck-tag">' + esc(ckShort(n, all)) + '</span><span class="ck-oh">!</span></div>';
+      var cl = CK.res && CK.res.name === n ? ' caught' + (CK.res.sc === key && CK.res.carry ? ' carried' : '') : '';
+      return '<div class="ck-c ' + sc.fx + cl + '" data-n="' + esc(n) + '"><div class="ck-b' + (CK.pos[n].l ? ' l' : '') + '">' + ckCritSvg(n, sc) + '</div><span class="ck-tag">' + esc(ckShort(n, all)) + '</span><span class="ck-oh">!</span></div>';
     }).join('');
-    var k = CK.catcher; if (!k || k.sc !== key) k = CK.catcher = { x: 50, y: sc.home, l: false, sc: key };
-    h += '<div class="ck-k" id="ckK"><div class="ck-b' + (k.l ? ' l' : '') + '">' + sc.cat + '</div></div>';
+    var k = CK.catcher; if (!k || k.sc !== key) k = CK.catcher = { x: 50, y: sc.home, l: false, sc: key, hx: 50 };
+    if (sc.cat) h += '<div class="ck-k k-' + sc.kind + '" id="ckK"><div class="ck-b' + (k.l ? ' l' : '') + '">' + sc.cat + '</div></div>';
+    if (sc.kind === 'hook') h += '<div class="ck-bob" id="ckBob">' + CK_BOB + '</div>';
     f.innerHTML = h;
     CK.els = {}; $$('.ck-c', f).forEach(function (el) { CK.els[el.dataset.n] = el; ckPos(el, CK.pos[el.dataset.n], sc, CK.res && CK.res.name === el.dataset.n ? 2000 : 0); });
-    CK.kEl = $('#ckK', f); ckPos(CK.kEl, k, sc, Math.round(k.y * 10) + 1);
+    CK.kEl = $('#ckK', f); CK.bob = $('#ckBob', f); CK.dark = $('#ckDark');
+    if (CK.kEl) ckPos(CK.kEl, k, sc, ckKZ(sc, k));
+    if (CK.dark) { ckLight(k); CK.dark.classList.toggle('found', !!(CK.res && CK.res.sc === key)); }
     ckFont();
     if (window.ResizeObserver) { if (CK.ro) CK.ro.disconnect(); CK.ro = new ResizeObserver(ckFont); CK.ro.observe(scn); }
     ckLoop();
   }
+  function ckKZ(sc, k) { return sc.kind === 'swoop' || sc.kind === 'hop' || sc.kind === 'hook' ? 2500 : Math.round(k.y * 10) + 1; }
+  function ckLight(k) { if (CK.dark) { CK.dark.style.setProperty('--lx', k.x.toFixed(2) + '%'); CK.dark.style.setProperty('--ly', k.y.toFixed(2) + '%'); } }
   function ckFont() {
     var scn = $('#ckScene'); if (!scn) return;
     var w = scn.clientWidth, n = Object.keys(CK.els).length, k = Math.max(.72, ckCw(n) / 7.5);
@@ -2260,11 +2428,80 @@
     CK.raf = requestAnimationFrame(step);
   }
   function ckAbort() { if (CK.run) { CK.run = null; P.busy = false; } if (CK.ro) { CK.ro.disconnect(); CK.ro = null; } }
+  // Đi lang thang nhẹ nhàng (lúc chờ)
+  function ckWander(p, sc, dt, sp) {
+    if (p.wait > 0) { p.wait -= dt; return false; }
+    if (ckMove(p, p.tx, p.ty, sp * p.sp, dt)) {
+      p.wait = .8 + Math.random() * 2.8;
+      var q = ckClampP(sc, { x: p.x + (Math.random() - .5) * 18, y: p.y + (Math.random() - .5) * 22 }); p.tx = q.x; p.ty = q.y; return false;
+    }
+    return true;
+  }
+  // Chạy tán loạn khi người bắt tới gần
+  function ckFlee(p, sc, k, dt, now, r, xOnly) {
+    var dk = xOnly ? Math.abs(p.x - k.x) : ckDist(p, k);
+    if (dk < r && (!p.fleeAt || now > p.fleeAt)) {
+      var ax = p.x - k.x, ay = xOnly ? (Math.random() - .5) : (p.y - k.y) * CKR, dd = Math.hypot(ax, ay) || 1;
+      var tgt = ckClampP(sc, { x: p.x + ax / dd * 24 + (Math.random() - .5) * 8, y: p.y + ay / dd * 24 / CKR + (Math.random() - .5) * 8 });
+      p.tx = tgt.x; p.ty = tgt.y; p.fleeAt = now + 450;
+    }
+    if (ckMove(p, p.tx, p.ty, 11 * p.sp, dt)) { var q = ckRandPt(sc); p.tx = q.x; p.ty = q.y; }
+  }
   function ckStep(dt, now) {
-    var key = ckKey(), sc = CK_SC[key], run = CK.run, k = CK.catcher, kEl = CK.kEl;
+    var key = ckKey(), sc = CK_SC[key], run = CK.run, k = CK.catcher;
     if (!k) return;
-    var t = run ? (now - run.t0) / 1000 : 0, moving = false;
-    if (run) {
+    var t = run ? (now - run.t0) / 1000 : 0;
+    if (run && t >= 0 && run.target && !CK.pos[run.target]) { ckAbort(); return; }
+    var fn = CK_STEP[sc.kind] || CK_STEP.chase;
+    if (fn(sc, run, k, t, dt, now) === 'done') { ckCatch(now); return; }
+    // vật bị bắt đi theo người bắt (diều hâu quắp, lưỡi câu kéo lên)
+    if (CK.res && CK.res.carry && CK.res.sc === key) { var cp = CK.pos[CK.res.name]; if (cp) { cp.x = k.x + (sc.kind === 'swoop' ? 0 : .2); cp.y = k.y + (sc.kind === 'swoop' ? CK.cw * 1.6 * .73 - sc.kw * 1.6 * .07 : CK.cw * 1.6 * .62); } }
+    if (CK.res && CK.res.toC && CK.res.sc === key) { var bp = CK.pos[CK.res.name]; if (bp) ckMove(bp, 50, 64, 20, dt); }
+    if (CK.kEl) { ckFace(CK.kEl, k); ckPos(CK.kEl, k, sc, ckKZ(sc, k)); }
+    if (CK.bob) { var by = Math.min(sc.surf, k.y - 9); CK.bob.style.left = k.x.toFixed(2) + '%'; CK.bob.style.top = (by + (run && run.bite ? 1.2 * Math.sin(now / 45) : .5 * Math.sin(now / 400))).toFixed(2) + '%'; }
+    if (CK.dark) ckLight(k);
+    var names = Object.keys(CK.els), still = sc.still || sc.grid;
+    for (var i = 0; i < names.length; i++) {
+      var n = names[i], el = CK.els[n], p = CK.pos[n]; if (!p) continue;
+      var caught = CK.res && CK.res.name === n;
+      if (p.frozen || caught || still) { ckSetCls(el, 'mv', false); if (caught || p.frozen) { ckFace(el, p); ckPos(el, p, sc, 2000); } continue; }
+      var mv;
+      if (run && t > -1.3 && sc.kind === 'chase') { ckFlee(p, sc, k, dt, now, 17); mv = true; }
+      else if (run && t > -.5 && sc.kind === 'swoop') { if (run.p0) ckFlee(p, sc, k, dt, now, 30, true); else ckFlee(p, sc, k, dt, now, 13, true); mv = true; }
+      else if (run && t > 0 && sc.kind === 'hook') { mv = ckNibble(p, sc, k, dt, now); }
+      else if (run && t > 0 && sc.kind === 'pop') { if (p.popped) continue; mv = ckWander(p, sc, dt, 6); }
+      else mv = ckWander(p, sc, dt, sc.kind === 'pop' ? 1.6 : 2.6);
+      ckSetCls(el, 'mv', mv); ckFace(el, p); ckPos(el, p, sc);
+    }
+  }
+  // Cá bơi lại rỉa mồi rồi bỏ đi
+  function ckNibble(p, sc, k, dt, now) {
+    var d = ckDist(p, k);
+    if (!p.nib && d < 18 && (!p.nibAt || now > p.nibAt) && Math.random() < dt * 1.5) { p.nib = 1; p.tx = k.x + (p.x < k.x ? -3.5 : 3.5); p.ty = k.y + 1; }
+    if (ckMove(p, p.tx, p.ty, (p.nib ? 7 : 4) * p.sp, dt)) {
+      if (p.nib) { p.nib = 0; p.nibAt = now + 2500; }
+      var q = ckRandPt(sc); p.tx = q.x; p.ty = q.y;
+    }
+    return true;
+  }
+  function ckBeepRun(run, now, gap, f0, f1, t, dur) { if (now - run.beepAt > gap) { run.beepAt = now; beep(f0 + Math.max(0, Math.min(1, t / dur)) * (f1 - f0), .05, 0, .06); } }
+  // Chuỗi bước nhảy chậm dần, bước cuối dừng đúng đích
+  function ckHops(names, target, dur) {
+    var iv = [], s = 0, a = .09, r = 1.09; while (s < dur) { iv.push(a); s += a; a *= r; }
+    var k = dur / s, seq = [], prev = '';
+    for (var i = 0; i < iv.length; i++) {
+      var n; if (i === iv.length - 1) n = target;
+      else { var tries = 0; do { n = names[rand(names.length)]; tries++; } while (tries < 9 && (n === prev || (i === iv.length - 2 && n === target && names.length > 1))); }
+      seq.push(n); prev = n; iv[i] *= k;
+    }
+    var cum = [], c = 0; iv.forEach(function (x) { c += x; cum.push(c); });
+    return { seq: seq, cum: cum };
+  }
+  function ckHead(p) { return p.y - CK.cw * 1.6 * .66; }
+  var CK_STEP = {
+    chase: function (sc, run, k, t, dt, now) {
+      var kEl = CK.kEl, moving = false;
+      if (!run) return;
       if (t < 0) { // xoay ba vòng
         ckSetCls(kEl, 'spin', true);
         if (!run.c1 && t > -1.2) { run.c1 = 1; beep(523, .12, 0, .12); }
@@ -2272,55 +2509,129 @@
         if (!run.c3 && t > -.4) { run.c3 = 1; beep(784, .16, 0, .14); }
       } else {
         ckSetCls(kEl, 'spin', false);
-        if (run.phase < 2 && t >= run.dur * .68) {
-          run.phase = 2; var tp = CK.pos[run.target]; tp.frozen = true;
-          run.side = k.x <= tp.x ? 1 : -1;
-        }
+        if (run.phase < 2 && t >= run.dur * .68) { run.phase = 2; var tp = CK.pos[run.target]; tp.frozen = true; run.side = k.x <= tp.x ? 1 : -1; }
         if (run.phase < 2) {
           run.phase = 1;
           if (!run.wp || ckMove(k, run.wp.x, run.wp.y, run.ksp, dt) || now > run.wpUntil) {
             var c, tries = 0; do { c = ckRandPt(sc); tries++; } while (tries < 8 && ckDist(c, k) < 18);
             run.wp = c; run.wpUntil = now + 900 + Math.random() * 900; run.ksp = 13 + Math.random() * 7;
           }
-          moving = true;
-          if (now - run.beepAt > 300) { run.beepAt = now; beep(260 + rand(60), .06, 0, .05); }
+          moving = true; ckBeepRun(run, now, 300, 260, 300, 0, 1);
         } else {
           var p = CK.pos[run.target], off = sc.kw * .42, gx = p.x - run.side * off, gy = p.y + .6;
           gx = Math.max(sc.area[0] - 2, Math.min(sc.area[1] + 2, gx));
           var rem = Math.max(.04, run.dur - t), d = Math.hypot(gx - k.x, (gy - k.y) * CKR);
           ckMove(k, gx, gy, Math.max(4, d / rem), dt); k.l = run.side < 0; moving = true;
-          if (now - run.beepAt > 170) { run.beepAt = now; beep(330 + (t / run.dur) * 500, .05, 0, .06); }
-          var tEl = CK.els[run.target]; if (tEl) ckSetCls(tEl, 'oh', run.dur - t < 1.1);
-          if (t >= run.dur) { ckPos(kEl, k, sc, Math.round(k.y * 10) + 1); ckFace(kEl, k); ckCatch(); return; }
+          ckBeepRun(run, now, 170, 330, 830, t, run.dur);
+          ckSetCls(CK.els[run.target], 'oh', run.dur - t < 1.1);
+          if (t >= run.dur) return 'done';
         }
       }
       ckSetCls(kEl, 'mv', moving);
-      ckFace(kEl, k); ckPos(kEl, k, sc, Math.round(k.y * 10) + 1);
-    }
-    var names = Object.keys(CK.els);
-    for (var i = 0; i < names.length; i++) {
-      var n = names[i], el = CK.els[n], p = CK.pos[n]; if (!p) continue;
-      if (p.frozen || (CK.res && CK.res.name === n)) { ckSetCls(el, 'mv', false); continue; }
-      var mv = false;
-      if (run && t > -1.3) {
-        var dk = ckDist(p, k);
-        if (dk < 17 && (!p.fleeAt || now > p.fleeAt)) {
-          var ax = p.x - k.x, ay = (p.y - k.y) * CKR, dd = Math.hypot(ax, ay) || 1;
-          var tgt = ckClampP(sc, { x: p.x + ax / dd * 24 + (Math.random() - .5) * 8, y: p.y + ay / dd * 24 / CKR + (Math.random() - .5) * 8 });
-          p.tx = tgt.x; p.ty = tgt.y; p.fleeAt = now + 450;
-        }
-        if (ckMove(p, p.tx, p.ty, 11 * p.sp, dt)) { var r = ckRandPt(sc); p.tx = r.x; p.ty = r.y; }
-        mv = true;
-      } else {
-        if (p.wait > 0) p.wait -= dt;
-        else if (ckMove(p, p.tx, p.ty, 2.6 * p.sp, dt)) {
-          p.wait = .8 + Math.random() * 2.8;
-          var q = ckClampP(sc, { x: p.x + (Math.random() - .5) * 18, y: p.y + (Math.random() - .5) * 22 }); p.tx = q.x; p.ty = q.y;
-        } else mv = true;
+    },
+    swoop: function (sc, run, k, t, dt, now) {
+      var phase2 = run && t >= run.dur * .72;
+      if (!run || t < 0 || !phase2) {
+        var fast = run && t >= -.3, w = now / (fast ? 520 : 1700);
+        var gx = 50 + (fast ? 38 : 34) * Math.sin(w), gy = (fast ? 17 : 21) + 5 * Math.sin(w * 2);
+        if (!run && CK.res && CK.res.carry && CK.res.sc === sc.key) { gx = k.hx + 4 * Math.sin(now / 900); gy = 22 + 2 * Math.sin(now / 600); }
+        ckMove(k, gx, gy, fast ? 60 : 16, dt);
+        if (run && t < 0 && !run.c1) { run.c1 = 1; beep(1200, .1, 0, .08); beep(1500, .18, .1, .08); }
+        if (fast) ckBeepRun(run, now, 260, 300, 340, 0, 1);
+        return;
       }
-      ckSetCls(el, 'mv', mv); ckFace(el, p); ckPos(el, p, sc);
+      if (!run.p0) { run.p0 = { x: k.x, y: k.y }; run.t2 = t; CK.pos[run.target].frozen = true; beep(1400, .2, 0, .08); }
+      var p = CK.pos[run.target], tx = p.x, ty = p.y - CK.cw * 1.6 * .73 + sc.kw * 1.6 * .07, u = Math.min(1, (t - run.t2) / (run.dur - run.t2)), e = u * u;
+      var cx2 = tx, cy2 = run.p0.y, x = (1 - e) * (1 - e) * run.p0.x + 2 * (1 - e) * e * cx2 + e * e * tx, y = (1 - e) * (1 - e) * run.p0.y + 2 * (1 - e) * e * cy2 + e * e * ty;
+      k.l = tx < run.p0.x; k.x = x; k.y = y;
+      ckSetCls(CK.els[run.target], 'oh', run.dur - t < 1.1);
+      ckBeepRun(run, now, 120, 500, 1000, u, 1);
+      if (t >= run.dur) { k.hx = Math.max(15, Math.min(85, k.x)); return 'done'; }
+    },
+    hook: function (sc, run, k, t, dt, now) {
+      if (!run || t < 0) {
+        if (CK.res && CK.res.carry && CK.res.sc === sc.key) { ckMove(k, k.hx, 14 + Math.sin(now / 700), 22, dt); return; }
+        ckMove(k, k.hx || 50, 52 + 1.5 * Math.sin(now / 800), run ? 25 : 6, dt); return;
+      }
+      if (t < run.dur * .66) {
+        if (!run.wp || ckMove(k, run.wp.x, run.wp.y, 10, dt) || now > run.wpUntil) { run.wp = { x: 14 + Math.random() * 72, y: 50 + Math.random() * 34 }; run.wpUntil = now + 1400 + Math.random() * 1200; }
+        return;
+      }
+      var p = CK.pos[run.target];
+      if (!run.lock) { run.lock = 1; p.frozen = true; beep(700, .08, 0, .06); }
+      var gx = k.x + (p.x < k.x ? -2.2 : 2.2), gy = k.y + 1, rem = Math.max(.05, run.dur - .8 - t), d = Math.hypot(gx - p.x, (gy - p.y) * CKR);
+      if (t < run.dur - .8) ckMove(p, gx, gy, Math.max(5, d / rem), dt); else { run.bite = 1; ckMove(p, gx, gy, 20, dt); }
+      ckSetCls(CK.els[run.target], 'oh', run.dur - t < 1.1);
+      ckBeepRun(run, now, run.bite ? 90 : 220, 400, 900, t, run.dur);
+      if (t >= run.dur) { k.hx = k.x; return 'done'; }
+    },
+    hop: function (sc, run, k, t, dt, now) {
+      if (!run || t < 0) {
+        if (CK.res && CK.res.sc === sc.key) { var rp = CK.pos[CK.res.name]; if (rp) ckMove(k, rp.x + .5, ckHead(rp) + 1.5 + .6 * Math.sin(now / 300), 20, dt); return; }
+        if (!k.wp || ckMove(k, k.wp.x, k.wp.y, 8, dt)) k.wp = { x: 15 + Math.random() * 70, y: 14 + Math.random() * 14 };
+        return;
+      }
+      if (!run.hops) { run.hops = ckHops(Object.keys(CK.els), run.target, run.dur); run.from = { x: k.x, y: k.y }; run.hi = 0; }
+      var H = run.hops, i = 0; while (i < H.cum.length - 1 && t > H.cum[i]) i++;
+      if (i !== run.hi) {
+        var prevN = H.seq[run.hi], pe = CK.els[prevN]; if (pe) ckSetCls(pe, 'lit', false);
+        var pp = CK.pos[prevN]; run.from = { x: pp.x + .5, y: ckHead(pp) + 1.5 }; run.hi = i;
+        beep(500 + Math.min(1, t / run.dur) * 500, .05, 0, .06);
+      }
+      var to = CK.pos[H.seq[i]], st = i ? H.cum[i - 1] : 0, u = Math.min(1, (t - st) / (H.cum[i] - st)), tx = to.x + .5, ty = ckHead(to) + 1.5;
+      var hgt = Math.min(10, 2 + Math.abs(tx - run.from.x) * .25);
+      k.x = run.from.x + (tx - run.from.x) * u; k.y = run.from.y + (ty - run.from.y) * u - Math.sin(Math.PI * u) * hgt; k.l = tx < run.from.x;
+      ckSetCls(CK.els[H.seq[i]], 'lit', u > .8);
+      if (i === H.seq.length - 1) ckSetCls(CK.els[run.target], 'oh', run.dur - t < 1.1);
+      if (t >= run.dur) { ckSetCls(CK.els[run.target], 'lit', false); return 'done'; }
+    },
+    pop: function (sc, run, k, t, dt, now) {
+      if (!run || t < 0) return;
+      if (!run.pops) {
+        var others = shuffle(Object.keys(CK.els).filter(function (n) { return n !== run.target; })), m = others.length;
+        run.pops = others.map(function (n, i) { return { n: n, t: run.dur * .9 * Math.pow((i + 1) / m, 1.55) }; }); run.pi = 0;
+      }
+      while (run.pi < run.pops.length && run.pops[run.pi].t <= t) {
+        var o = run.pops[run.pi++], el = CK.els[o.n]; if (CK.pos[o.n]) CK.pos[o.n].popped = true;
+        if (el) { el.classList.add('pop'); }
+        beep(650 + rand(500), .04, 0, .07);
+      }
+      ckSetCls(CK.els[run.target], 'oh', run.dur - t < 1.1);
+      if (t >= run.dur) return 'done';
+    },
+    hatch: function (sc, run, k, t, dt, now) {
+      var kEl = CK.kEl;
+      if (!run || t < 0) {
+        if (!k.wp || ckMove(k, k.wp.x, k.wp.y, 3, dt)) { k.wp = ckRandPt(sc); k.wait = 1 + Math.random() * 2; }
+        ckSetCls(kEl, 'mv', true); return;
+      }
+      var names = Object.keys(CK.els), late = t >= run.dur * .75, rate = late ? 0 : 7 - 5 * t / (run.dur * .75);
+      if (!late && Math.random() < rate * dt) { var n = names[rand(names.length)], el = CK.els[n]; if (el && !el.classList.contains('wob')) { el.classList.add('wob'); setTimeout(function () { el.classList.remove('wob'); }, 600); } beep(260 + rand(120), .04, 0, .05); }
+      var tEl = CK.els[run.target], tp = CK.pos[run.target];
+      if (late) { ckSetCls(tEl, 'wob2', true); if (now - run.beepAt > 200) { run.beepAt = now; beep(330 + 400 * (t - run.dur * .75) / (run.dur * .25), .05, 0, .07); } }
+      if (t < run.dur * .6) { if (!run.wp || ckMove(k, run.wp.x, run.wp.y, 9, dt)) run.wp = ckRandPt(sc); }
+      else { var gx = tp.x - (k.x <= tp.x ? 1 : -1) * (CK.cw * .5 + sc.kw * .45), rem = Math.max(.05, run.dur - .5 - t), d = Math.hypot(gx - k.x, (tp.y - k.y) * CKR); if (ckMove(k, gx, tp.y, Math.max(3, d / rem), dt)) k.l = tp.x < k.x; }
+      ckSetCls(kEl, 'mv', true);
+      ckSetCls(tEl, 'oh', run.dur - t < 1.1);
+      if (t >= run.dur) { ckSetCls(tEl, 'wob2', false); ckSetCls(kEl, 'mv', false); return 'done'; }
+    },
+    seek: function (sc, run, k, t, dt, now) {
+      if (!run || t < 0) {
+        if (CK.res && CK.res.sc === sc.key) { var rp = CK.pos[CK.res.name]; if (rp) ckMove(k, rp.x, rp.y - CK.cw * 1.6 * .5, 30, dt); return; }
+        if (!k.wp || ckMove(k, k.wp.x, k.wp.y, run ? 30 : 7, dt)) k.wp = ckRandPt(sc);
+        return;
+      }
+      if (t < run.dur * .7) {
+        if (!run.wp || ckMove(k, run.wp.x, run.wp.y, run.ksp, dt) || now > run.wpUntil) { var c, tr = 0; do { c = ckRandPt(sc); c.y -= 4; tr++; } while (tr < 8 && ckDist(c, k) < 20); run.wp = c; run.wpUntil = now + 700 + Math.random() * 700; run.ksp = 28 + Math.random() * 14; }
+        ckBeepRun(run, now, 260, 420, 440, 0, 1); return;
+      }
+      var p = CK.pos[run.target], gx = p.x, gy = p.y - CK.cw * 1.6 * .5, rem = Math.max(.05, run.dur - 1.1 - t), d = Math.hypot(gx - k.x, (gy - k.y) * CKR);
+      if (t < run.dur - 1.1) ckMove(k, gx, gy, Math.max(6, d / rem), dt); else { k.x = gx + Math.sin(now / 90) * .4; k.y = gy; }
+      ckSetCls(CK.els[run.target], 'oh', run.dur - t < 1.1);
+      ckBeepRun(run, now, 180, 420, 900, t, run.dur);
+      if (t >= run.dur) return 'done';
     }
-  }
+  };
   function catchGo() {
     if (P.busy) return;
     var pl = pool();
@@ -2328,21 +2639,27 @@
     var q = ckQueue(), target = ckNext();
     if (target) q.splice(q.indexOf(target), 1); else target = pl[rand(pl.length)];
     if (U.ckScene === 'mix') CK.mixScene = ckRandScene(CK.mixScene);
+    var sc = CK_SC[ckKey()];
     CK.res = null;
-    Object.keys(CK.pos).forEach(function (n) { CK.pos[n].frozen = false; });
+    Object.keys(CK.pos).forEach(function (n) { var p = CK.pos[n]; p.frozen = false; p.popped = false; p.nib = 0; if (CK_SC[p.sc]) { ckClampP(CK_SC[p.sc], p); if (!CK_SC[p.sc].grid) { p.tx = p.x; p.ty = p.y; } } });
+    if (CK.catcher && CK.catcher.sc === ckKey() && sc.kind === 'hop') CK.catcher.wp = null;
     P.busy = true;
-    CK.run = { t0: performance.now() + 1500, dur: CK_LEN[U.ckLen] || 7, target: target, phase: 0, wp: null, wpUntil: 0, beepAt: 0, ksp: 15 };
+    CK.run = { t0: performance.now() + (sc.kind === 'chase' ? 1500 : (sc.pre || .5) * 1000), dur: CK_LEN[U.ckLen] || 7, target: target, phase: 0, wp: null, wpUntil: 0, beepAt: 0, ksp: 15 };
     refreshPicker();
   }
   function ckCatch() {
-    var run = CK.run, n = run.target; CK.run = null; P.busy = false;
+    var run = CK.run, n = run.target, key = ckKey(), sc = CK_SC[key]; CK.run = null; P.busy = false;
     var p = CK.pos[n]; if (p) p.frozen = false;
-    CK.res = { name: n };
+    CK.res = { name: n, sc: key, carry: sc.kind === 'swoop' || sc.kind === 'hook', toC: sc.kind === 'pop' };
     var lg = ckLog(); lg.push({ n: n, t: Date.now() }); if (lg.length > 60) lg.shift();
-    var el = CK.els[n]; if (el) { el.classList.remove('oh', 'mv'); el.classList.add('caught'); el.style.zIndex = 2000; }
+    var el = CK.els[n]; if (el) { el.classList.remove('oh', 'mv', 'lit', 'wob', 'wob2'); el.classList.add('caught'); if (CK.res.carry) el.classList.add('carried'); el.style.zIndex = 2000; }
+    if (sc.kind === 'hatch' && el) { el.firstChild.innerHTML = ckHatched(ckColor(n, sc)); }
+    if (sc.kind === 'hook' && CK.catcher) CK.catcher.hx = CK.catcher.x;
+    if (CK.dark) CK.dark.classList.add('found');
     ckSetCls(CK.kEl, 'mv', false); ckSetCls(CK.kEl, 'grab', true);
     setTimeout(function () { ckSetCls(CK.kEl, 'grab', false); }, 1200);
-    beep(220, .12, 0, .14); beep(440, .14, .09, .14);
+    if (sc.kind === 'hook') { beep(300, .1, 0, .12); beep(600, .1, .08, .12); beep(900, .16, .16, .12); }
+    else { beep(220, .12, 0, .14); beep(440, .14, .09, .14); }
     markCalled(n);
     ckRefreshUI();
     if (needRender) setTimeout(function () { if (!P.busy && needRender && !typing()) renderPage(); }, 2500);
@@ -2357,8 +2674,8 @@
   var KACT = {
     ckGo: function () { catchGo(); },
     ckPanel: ckTogglePanel,
-    ckBanClose: function () { CK.res = null; var b = $('#ckBanner'); if (b) b.innerHTML = ''; var e = $('.ck-c.caught'); if (e) e.classList.remove('caught'); if (U.wheelRemove) catchMount(); ckRefreshUI(); },
-    ckScene: function (el) { if (P.busy) return; U.ckScene = el.dataset.v; if (U.ckScene === 'mix') CK.mixScene = ckRandScene(CK.mixScene); saveUI(); refreshPicker(); },
+    ckBanClose: function () { CK.res = null; var b = $('#ckBanner'); if (b) b.innerHTML = ''; if (P.busy) return; Object.keys(CK.pos).forEach(function (n) { var p = CK.pos[n]; if (CK_SC[p.sc]) { ckClampP(CK_SC[p.sc], p); p.tx = p.x; p.ty = p.y; } }); catchMount(); ckRefreshUI(); },
+    ckScene: function (el) { if (P.busy) return; U.ckScene = el.dataset.v; if (U.ckScene === 'mix') CK.mixScene = ckRandScene(CK.mixScene); CK.res = null; saveUI(); refreshPicker(); },
     ckLen: function (el) { if (P.busy) return; U.ckLen = el.dataset.v; saveUI(); ckRefreshUI(); },
     ckQ: function (el) { if (P.busy) return; var q = ckQueue(), n = el.dataset.n, i = q.indexOf(n); if (i >= 0) q.splice(i, 1); else q.push(n); ckRefreshUI(); },
     ckQClear: function () { CK.q[srcKey('wheelSrc')] = []; ckRefreshUI(); },
@@ -2366,13 +2683,15 @@
     ckShuf: function () {
       if (P.busy) return;
       if (!U.wheelSrc) { U.custom = shuffle(lines(U.custom)).join('\n'); saveUI(); }
-      var names = ckOnStage(); names.forEach(function (n) { delete CK.pos[n]; }); beep(600, .05, 0, .06); refreshPicker();
+      var names = ckOnStage(); names.forEach(function (n) { delete CK.pos[n]; CK.ord[n] = Math.random(); }); beep(600, .05, 0, .06); refreshPicker();
     },
     ckAZ: function () {
       if (P.busy) return;
       var cmp = function (a, b) { return a.localeCompare(b, 'vi'); };
       if (!U.wheelSrc) { U.custom = lines(U.custom).sort(cmp).join('\n'); saveUI(); }
-      ckLineUp(ckOnStage().slice().sort(cmp), ckKey()); refreshPicker();
+      var list = ckOnStage().slice().sort(cmp); list.forEach(function (n, i) { CK.ord[n] = i; });
+      if (CK_SC[ckKey()].grid) list.forEach(function (n) { delete CK.pos[n]; }); else ckLineUp(list, ckKey());
+      refreshPicker();
     },
     ckNum: function () {
       if (P.busy) return;
