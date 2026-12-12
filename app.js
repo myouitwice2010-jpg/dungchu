@@ -485,9 +485,9 @@
       '<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ' + (danger ? 'danger' : 'pri') + '" data-act="askOk" autofocus>' + esc(okText || 'Đồng ý') + '</button>');
   }
   // Bảng chọn nhỏ nổi cạnh nút (điểm danh, cột ngày…)
-  function popover(anchor, html) {
+  function popover(anchor, html, cls) {
     closePop();
-    var p = document.createElement('div'); p.className = 'pop'; p.id = 'pop'; p.innerHTML = html;
+    var p = document.createElement('div'); p.className = 'pop' + (cls ? ' ' + cls : ''); p.id = 'pop'; p.innerHTML = html;
     document.body.appendChild(p);
     var r = anchor.getBoundingClientRect(), pr = p.getBoundingClientRect();
     var top = r.bottom + 6, left = r.left + r.width / 2 - pr.width / 2;
@@ -2072,8 +2072,7 @@
     }).join('') + '</div><div class="pop-sep"></div>' +
       '<button class="pop-i" data-act="colShowAll" data-k="' + k + '">' + ic('eye') + 'Hiện tất cả cột</button>' +
       (t === 'att' ? '<button class="pop-i" data-act="colRecent" data-id="' + c.id + '">' + ic('calendar') + 'Chỉ hiện 4 buổi gần nhất</button>' : '') +
-      '<p class="hint" style="margin:6px 8px 2px">Cột ẩn chỉ ẩn khi xem, ' + (t === 'att' ? 'điểm danh và học phí vẫn tính đủ.' : 'điểm vẫn giữ và vẫn tính vào Điểm TB.') + '</p>');
-    var p = $('#pop'); if (p) p.classList.add('pop-cols');
+      '<p class="hint" style="margin:6px 8px 2px">Cột ẩn chỉ ẩn khi xem, ' + (t === 'att' ? 'điểm danh và học phí vẫn tính đủ.' : 'điểm vẫn giữ và vẫn tính vào Điểm TB.') + '</p>', 'pop-cols');
   };
   function reopenCols(t, id) { var b = $('[data-act="colPick"][data-t="' + t + '"][data-id="' + id + '"]'); if (b) CACT.colPick(b); }
   CACT.colTog = function (el) {
